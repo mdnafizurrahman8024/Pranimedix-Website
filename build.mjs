@@ -66,7 +66,7 @@ ${page.hidden ? '<meta name="robots" content="noindex">' : `<link rel="canonical
   <nav aria-label="${T('তথ্য', 'Information')}"><a href="${u('/learn/')}">${T('কোর্স ও সেমিনার', 'Courses and seminars')}</a><a href="${u('/activities/')}">${T('খবর ও কার্যক্রম', 'News and activities')}</a><a href="${u('/updates/')}">${T('অ্যাপের আপডেট', 'App updates')}</a><a href="${u('/safety/')}">${T('AI কতটা নিরাপদ', 'How safe is the AI')}</a><a href="${u('/faq/')}">${T('সাধারণ প্রশ্ন', 'Common questions')}</a></nav>
   <nav aria-label="${T('প্রতিষ্ঠান', 'Organisation')}"><a href="${u('/about/')}">${T('আমাদের সম্পর্কে', 'About us')}</a><a href="${u('/join/')}">${T('যুক্ত হোন', 'Join us')}</a><a href="${u('/about/#contact')}">${T('যোগাযোগ', 'Contact')}</a></nav>
   <nav aria-label="${T('নীতি', 'Policies')}"><a href="${u('/privacy/')}">${T('প্রাইভেসি নীতি', 'Privacy policy')}</a><a href="${u('/terms/')}">${T('ব্যবহারের শর্ত', 'Terms of use')}</a><a href="${u('/delete-account/')}">${T('অ্যাকাউন্ট মোছা', 'Delete account')}</a></nav>
-  <p class="fine">${T('PraniMedix-এর অ্যাপ প্রাথমিক যাচাইয়ের সহায়ক, রেজিস্টার্ড ভেটেরিনারিয়ানের বিকল্প নয়।', 'PraniMedix apps help with a first check and do not replace a registered veterinarian.')} © ${T('২০২৬', '2026')} PraniMedix</p>
+  <p class="fine">${T('PraniMedix-এর অ্যাপ প্রাথমিক যাচাইয়ের সহায়ক, রেজিস্টার্ড ভেটেরিনারিয়ানের বিকল্প নয়।', 'PraniMedix apps help with a first check and do not replace a registered veterinarian.')} © ${T('২০২৬', '2026')} PraniMedix. ${T('প্রতিষ্ঠাতা ও প্রধান নির্বাহী', 'Founder &amp; CEO')}: Md. Nafizur Rahman</p>
 </div></footer>
 </body>
 </html>

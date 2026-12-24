@@ -126,7 +126,7 @@ export function pages(lang) {
   <img src="/img/team-nafizur.webp" width="947" height="922" alt="Md. Nafizur Rahman" loading="lazy">
   <div>
     <h2>${T('ভেটেরিনারি শিক্ষার্থীদের হাতে গড়া', 'Built by veterinary students')}</h2>
-    <p class="lead">${T('রাজশাহী বিশ্ববিদ্যালয়ের ভেটেরিনারি অ্যান্ড অ্যানিম্যাল সায়েন্সেস বিভাগের শিক্ষার্থী Md. Nafizur Rahman ও তাঁর সহপাঠীরা PraniMedix গড়ে তুলছেন।', 'PraniMedix is being built by Md. Nafizur Rahman and fellow students at the Department of Veterinary and Animal Sciences, University of Rajshahi.')}</p>
+    <p class="lead">${T('<b>Md. Nafizur Rahman</b> PraniMedix-এর প্রতিষ্ঠাতা ও প্রধান নির্বাহী (Founder &amp; CEO)। রাজশাহী বিশ্ববিদ্যালয়ের ভেটেরিনারি অ্যান্ড অ্যানিম্যাল সায়েন্সেস বিভাগের এই শিক্ষার্থীর সঙ্গে কাজ করছেন আরও তিনজন ভেটেরিনারি শিক্ষার্থী।', '<b>Md. Nafizur Rahman</b> is the Founder &amp; CEO of PraniMedix and a student at the Department of Veterinary and Animal Sciences, University of Rajshahi. Three more veterinary students work on the team.')}</p>
     <a class="more" href="${u('/about/')}">${T('টিমের সঙ্গে পরিচিত হোন', 'Meet the team')}${arrow}</a>
   </div>
 </section>` }
