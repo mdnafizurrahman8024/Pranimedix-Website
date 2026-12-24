@@ -1,0 +1,16 @@
+# PraniMedix website
+
+The brand site for PraniMedix and its apps, in Bangla (`/`) and English (`/en/`). Plain HTML, CSS and a little JavaScript: no packages and no secrets.
+
+- `npm run dev` previews it at http://localhost:5190, `npm test` builds it and checks every link, image and language pair
+- Text of every page: `src/pages.mjs` (Bangla and English side by side)
+- News, activities and app updates: written at `/admin/` (Google sign-in, pranimedix@gmail.com only) and read live by `src/posts.js`. The rules live in the database: `202612280002_site_posts.sql` in the PoultryMedix repository
+- `src/updates.mjs` holds the first entries, shown while the database answers or if it cannot, and the "What comes next" list
+- Links, email and app addresses: `site.config.mjs`. Fill `poultryWebApp` / `poultryAndroid` when the app is public and the buttons appear
+- Logo changed? `python tools/make_brand_images.py "../LOGO" public/img`
+- Courses, seminars and news: read live from Zun Synthesis Academy (`src/academy.js`). To show an item here, write "PraniMedix" or an app name in its text in the academy admin
+- Hosting: `render.yaml` (free static site on Render, published only with "Manual Deploy")
+
+## License
+
+The code is under the [MIT License](LICENSE). The PraniMedix, PoultryMedix, LivestockMedix, PetMedix and FishMedix names and logos, the photos of people, the screenshots and the text of the pages are not part of that license: please ask before using them (pranimedix@gmail.com).
