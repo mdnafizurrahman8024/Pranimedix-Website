@@ -16,50 +16,50 @@
 <body>
 <header><div class="wrap bar">
   <a class="brand" href="/" aria-label="PraniMedix"><img src="/img/emblem.webp" width="480" height="480" alt=""><img class="word on-light" src="/img/word-pranimedix.webp" width="484" height="72" alt=""><img class="word on-dark" src="/img/word-pranimedix-dark.webp" width="484" height="72" alt=""></a>
-  <div class="tools end"><a href="/activities/" target="_blank" rel="noopener">সাইট দেখুন</a><button type="button" id="out" hidden>সাইন আউট</button></div>
+  <div class="tools end"><a href="/activities/" id="site" target="_blank" rel="noopener" data-en="View site">সাইট দেখুন</a><button type="button" id="lang" lang="en">English</button><button type="button" id="out" hidden data-en="Sign out">সাইন আউট</button></div>
 </div></header>
 <main id="main" class="wrap admin">
-  <h1>অ্যাডমিন</h1>
+  <h1 data-en="Admin">অ্যাডমিন</h1>
   <p id="say" class="say" role="status" hidden></p>
 
   <section id="login" hidden>
-    <p class="lead">খবর, কার্যক্রম ও অ্যাপের আপডেট এখান থেকে লেখা হয়। শুধু pranimedix@gmail.com দিয়ে ঢোকা যায়।</p>
-    <div class="acts"><button type="button" class="btn" id="google">Google দিয়ে সাইন ইন</button></div>
+    <p class="lead" data-en="News, activities and app updates are written here. Only pranimedix@gmail.com can sign in.">খবর, কার্যক্রম ও অ্যাপের আপডেট এখান থেকে লেখা হয়। শুধু pranimedix@gmail.com দিয়ে ঢোকা যায়।</p>
+    <div class="acts"><button type="button" class="btn" id="google" data-en="Sign in with Google">Google দিয়ে সাইন ইন</button></div>
   </section>
 
   <section id="list" hidden>
-    <div class="row"><div class="seg" role="group" aria-label="কোন তালিকা"><button type="button" data-tab="activity">খবর ও কার্যক্রম</button><button type="button" data-tab="update">অ্যাপের আপডেট</button></div><button type="button" class="btn" id="add">নতুন লিখুন</button></div>
+    <div class="row"><div class="seg" role="group" aria-label="কোন তালিকা" data-en-label="Which list"><button type="button" data-tab="activity" data-en="News and activities">খবর ও কার্যক্রম</button><button type="button" data-tab="update" data-en="App updates">অ্যাপের আপডেট</button></div><button type="button" class="btn" id="add" data-en="Write new">নতুন লিখুন</button></div>
     <ul id="posts" class="posts"></ul>
   </section>
 
   <form id="edit" hidden novalidate>
     <h2 id="edit-title">নতুন লেখা</h2>
-    <fieldset class="seg"><legend>কোথায় দেখাবে</legend>
-      <label><input type="radio" name="section" value="activity"><span>খবর ও কার্যক্রম</span></label>
-      <label><input type="radio" name="section" value="update"><span>অ্যাপের আপডেট</span></label></fieldset>
+    <fieldset class="seg"><legend data-en="Where it appears">কোথায় দেখাবে</legend>
+      <label><input type="radio" name="section" value="activity"><span data-en="News and activities">খবর ও কার্যক্রম</span></label>
+      <label><input type="radio" name="section" value="update"><span data-en="App updates">অ্যাপের আপডেট</span></label></fieldset>
     <div class="two">
-      <div><label for="event_date">তারিখ</label><input type="date" id="event_date" required><label class="check"><input type="checkbox" id="month_only"><span>দিন বাদ দিয়ে শুধু মাস ও বছর দেখান</span></label></div>
-      <div><label for="label_bn">ধরন</label><input id="label_bn" maxlength="40" list="labels" autocomplete="off"><datalist id="labels"></datalist></div>
+      <div><label for="event_date" data-en="Date">তারিখ</label><input type="date" id="event_date" required><label class="check"><input type="checkbox" id="month_only"><span data-en="Show only the month and year">দিন বাদ দিয়ে শুধু মাস ও বছর দেখান</span></label></div>
+      <div><label for="label" data-en="Type">ধরন</label><input id="label" maxlength="40" list="labels" autocomplete="off"><datalist id="labels"></datalist></div>
     </div>
     <div class="two">
-      <div><label for="title_bn">শিরোনাম (বাংলা)</label><input id="title_bn" maxlength="160" required></div>
-      <div><label for="title_en">শিরোনাম (English)</label><input id="title_en" maxlength="160" lang="en"></div>
-      <div><label for="body_bn">লেখা (বাংলা)</label><textarea id="body_bn" rows="6" maxlength="4000"></textarea></div>
-      <div><label for="body_en">লেখা (English)</label><textarea id="body_en" rows="6" maxlength="4000" lang="en"></textarea></div>
+      <div><label for="title_bn" data-en="Title (Bangla)">শিরোনাম (বাংলা)</label><input id="title_bn" maxlength="160" required></div>
+      <div><label for="title_en" data-en="Title (English)">শিরোনাম (English)</label><input id="title_en" maxlength="160" lang="en"></div>
+      <div><label for="body_bn" data-en="Text (Bangla)">লেখা (বাংলা)</label><textarea id="body_bn" rows="6" maxlength="4000"></textarea></div>
+      <div><label for="body_en" data-en="Text (English)">লেখা (English)</label><textarea id="body_en" rows="6" maxlength="4000" lang="en"></textarea></div>
     </div>
     <p class="note" id="hint"></p>
     <div class="two">
-      <div><label for="link_url">লিংক</label><input id="link_url" type="url" maxlength="500" placeholder="https://" lang="en"></div>
-      <div><label for="link_bn">লিংকের লেখা (বাংলা)</label><input id="link_bn" maxlength="60" placeholder="বিস্তারিত"></div>
-      <div><label for="link_en">লিংকের লেখা (English)</label><input id="link_en" maxlength="60" placeholder="Details" lang="en"></div>
+      <div><label for="link_url" data-en="Link">লিংক</label><input id="link_url" type="url" maxlength="500" placeholder="https://" lang="en"></div>
+      <div><label for="link_bn" data-en="Link text (Bangla)">লিংকের লেখা (বাংলা)</label><input id="link_bn" maxlength="60" placeholder="বিস্তারিত"></div>
+      <div><label for="link_en" data-en="Link text (English)">লিংকের লেখা (English)</label><input id="link_en" maxlength="60" placeholder="Details" lang="en"></div>
     </div>
     <div class="pic"><img id="pic" alt="" hidden><div>
-      <label for="file">ছবি</label><input type="file" id="file" accept="image/jpeg,image/png,image/webp">
-      <p class="note">ছবি নিজে থেকেই ছোট হবে, আর ছবির ভেতরে থাকা অবস্থানের তথ্য মুছে যাবে।</p>
-      <label for="image_alt">ছবিতে কী আছে</label><input id="image_alt" maxlength="200">
-      <button type="button" class="btn alt" id="nopic" hidden>ছবি সরান</button></div></div>
-    <label class="check"><input type="checkbox" id="published"><span>সাইটে সবাইকে দেখান। টিক না দিলে খসড়া হিসেবে থাকবে।</span></label>
-    <div class="acts"><button type="submit" class="btn" id="save">সেভ করুন</button><button type="button" class="btn alt" id="cancel">ফিরে যান</button><button type="button" class="btn alt danger" id="del">মুছে ফেলুন</button></div>
+      <label for="file" data-en="Picture">ছবি</label><input type="file" id="file" accept="image/jpeg,image/png,image/webp">
+      <p class="note" data-en="The picture is made smaller, and any location stored inside it is removed.">ছবি নিজে থেকেই ছোট হবে, আর ছবির ভেতরে থাকা অবস্থানের তথ্য মুছে যাবে।</p>
+      <label for="image_alt" data-en="What the picture shows">ছবিতে কী আছে</label><input id="image_alt" maxlength="200">
+      <button type="button" class="btn alt" id="nopic" hidden data-en="Remove picture">ছবি সরান</button></div></div>
+    <label class="check"><input type="checkbox" id="published"><span data-en="Show it to everyone on the site. Without the tick it stays a draft.">সাইটে সবাইকে দেখান। টিক না দিলে খসড়া হিসেবে থাকবে।</span></label>
+    <div class="acts"><button type="submit" class="btn" id="save" data-en="Save">সেভ করুন</button><button type="button" class="btn alt" id="cancel" data-en="Go back">ফিরে যান</button><button type="button" class="btn alt danger" id="del" data-en="Delete">মুছে ফেলুন</button></div>
   </form>
 </main>
 </body>

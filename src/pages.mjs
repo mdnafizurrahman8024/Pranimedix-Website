@@ -46,7 +46,7 @@ export function pages(lang) {
 </form>`
 
   const home = {
-    data: { '@context': 'https://schema.org', '@type': 'Organization', name: 'PraniMedix', url: cfg.siteUrl, logo: `${cfg.siteUrl}/img/icon-192.png`, email: cfg.email, sameAs: [cfg.facebook], founder: { '@type': 'Person', name: 'Md. Nafizur Rahman', jobTitle: 'Founder & CEO', url: cfg.founder.portfolio } },
+    data: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'PraniMedix', alternateName: ['প্রাণিমেডিক্স', 'Prani Medix'], url: `${cfg.siteUrl}/` }, { '@context': 'https://schema.org', '@type': 'Organization', name: 'PraniMedix', url: cfg.siteUrl, logo: `${cfg.siteUrl}/img/icon-192.png`, email: cfg.email, sameAs: [cfg.facebook], founder: { '@type': 'Person', name: 'Md. Nafizur Rahman', jobTitle: 'Founder & CEO', url: cfg.founder.portfolio } }],
     path: '/', title: T('PraniMedix | প্রাণীর রোগ ধরা পড়ুক শুরুতেই', 'PraniMedix | Catch animal disease early'),
     desc: T('বাংলাদেশের খামারি, ভেট ও ভেটেরিনারি শিক্ষার্থীদের জন্য প্রাণিস্বাস্থ্যের অ্যাপ। প্রথমটি মুরগির জন্য, PoultryMedix।', 'Animal health apps for farmers, vets and veterinary students in Bangladesh. The first is PoultryMedix, for poultry.'),
     body: `

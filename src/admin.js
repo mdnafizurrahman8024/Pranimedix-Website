@@ -6,12 +6,44 @@ if (top !== self) throw new Error('not inside another page')
 
 const $ = (id) => document.getElementById(id)
 const LABELS = { খবর: 'News', সেমিনার: 'Seminar', প্রশিক্ষণ: 'Training', প্রতিযোগিতা: 'Competition', গবেষণা: 'Research', মাঠকর্ম: 'Field work', PoultryMedix: 'PoultryMedix', LivestockMedix: 'LivestockMedix', PetMedix: 'PetMedix', FishMedix: 'FishMedix' }
-const TEXTS = ['event_date', 'label_bn', 'title_bn', 'title_en', 'body_bn', 'body_en', 'link_url', 'link_bn', 'link_en', 'image_alt']
-$('labels').append(...Object.keys(LABELS).map((k) => new Option(k)))
+const TEXTS = ['event_date', 'title_bn', 'title_en', 'body_bn', 'body_en', 'link_url', 'link_bn', 'link_en', 'image_alt']
 
-let session = null, posts = [], tab = 'activity', open = null, picked = null, removed = false, dirty = false
-const show = (id) => { for (const s of ['login', 'list', 'edit']) $(s).hidden = s !== id; $('out').hidden = id === 'login' }
-const say = (text, bad) => { $('say').hidden = !text; $('say').textContent = text || ''; $('say').classList.toggle('bad', !!bad); if (text) $('say').scrollIntoView({ block: 'nearest' }) }
+// ---- Panel language: Bangla is written in the page, English beside it in data-en. Remembered on this device. ----
+let bn = true
+try { bn = localStorage.getItem('pranimedix-admin-lang') !== 'en' } catch { /* private mode: Bangla */ }
+const T = (b, e) => (bn ? b : e)
+function speak() {
+  document.documentElement.lang = T('bn', 'en'); document.title = T('অ্যাডমিন | PraniMedix', 'Admin | PraniMedix')
+  for (const n of document.querySelectorAll('[data-en]')) { n.dataset.bn ??= n.textContent; n.textContent = T(n.dataset.bn, n.dataset.en) }
+  for (const n of document.querySelectorAll('[data-en-label]')) { n.dataset.bnLabel ??= n.getAttribute('aria-label'); n.setAttribute('aria-label', T(n.dataset.bnLabel, n.dataset.enLabel)) }
+  $('lang').textContent = T('English', 'বাংলা'); $('lang').lang = T('en', 'bn'); $('site').href = T('/activities/', '/en/activities/')
+  $('labels').replaceChildren(...Object.entries(LABELS).map(([b, e]) => new Option(T(b, e))))
+}
+/** The type field holds one language; the other comes from the list above or from the saved post. */
+const typed = () => {
+  const v = $('label').value.trim(), mine = T('label_bn', 'label_en'), other = T('label_en', 'label_bn')
+  const known = bn ? LABELS[v] : Object.keys(LABELS).find((k) => LABELS[k].toLowerCase() === v.toLowerCase())
+  return { [mine]: v, [other]: (label?.[mine] === v && label[other]) || known || v }
+}
+$('lang').onclick = () => {
+  if (view === 'edit') label = typed()
+  bn = !bn
+  try { localStorage.setItem('pranimedix-admin-lang', T('bn', 'en')) } catch { /* the choice lasts for this page */ }
+  speak()
+  if (view === 'edit') { $('label').value = label[T('label_bn', 'label_en')]; hint(); heading() }
+  if (view === 'list') list()
+  if (said) say(...said)
+}
+
+let label = null // the open post's type in both languages
+let session = null, posts = [], tab = 'activity', view = 'login', open = null, picked = null, removed = false, dirty = false
+const show = (id) => { view = id; for (const s of ['login', 'list', 'edit']) $(s).hidden = s !== id; $('out').hidden = id === 'login' }
+let said = null // the message on screen, as [Bangla, English, is it a problem]
+const say = (text, english, bad) => {
+  said = text ? [text, english, bad] : null
+  $('say').hidden = !said; $('say').textContent = said ? T(text, english) : ''; $('say').classList.toggle('bad', !!bad)
+  if (said) $('say').scrollIntoView({ block: 'nearest' })
+}
 
 // ---- Sign in with Google (PKCE). The session lasts until this tab is closed. ----
 const box = { get: (k) => sessionStorage.getItem('pm-admin-' + k), set: (k, v) => (v ? sessionStorage.setItem('pm-admin-' + k, v) : sessionStorage.removeItem('pm-admin-' + k)) }
@@ -42,10 +74,10 @@ async function signOut() {
   if (session) await fetch(`${DB}/auth/v1/logout?scope=local`, { method: 'POST', headers: { apikey: KEY, authorization: `Bearer ${session.token}` } }).catch(() => {})
   keep(null); posts = []; dirty = false; show('login')
 }
-$('out').onclick = () => { if (leave()) signOut().then(() => say('সাইন আউট হয়েছে।')) }
-const failed = (e, what) => {
-  if (e.message === 'signed-out') { dirty = false; show('login'); return say('আবার সাইন ইন করুন।', true) }
-  console.warn(e); say(`${what} ইন্টারনেট দেখে আবার চেষ্টা করুন।`, true)
+$('out').onclick = () => { if (leave()) signOut().then(() => say('সাইন আউট হয়েছে।', 'You are signed out.')) }
+const failed = (e, what, english) => {
+  if (e.message === 'signed-out') { dirty = false; show('login'); return say('আবার সাইন ইন করুন।', 'Please sign in again.', true) }
+  console.warn(e); say(`${what} ইন্টারনেট দেখে আবার চেষ্টা করুন।`, `${english} Check the internet and try again.`, true)
 }
 
 // ---- List ----
@@ -57,34 +89,39 @@ function list() {
   for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed', b.dataset.tab === tab)
   const rows = posts.filter((p) => p.section === tab)
   $('posts').replaceChildren(...rows.map((p) => {
-    const li = document.createElement('li'), b = document.createElement('button'), v = readPost(p, true)
+    const li = document.createElement('li'), b = document.createElement('button'), v = readPost(p, bn)
     const part = (cls, text) => { const s = document.createElement('span'); s.className = cls; s.textContent = text; b.append(s) }
-    b.type = 'button'; part('d', v.day); part('t', p.title_bn); part(p.published ? 's' : 's draft', p.published ? 'সাইটে আছে' : 'খসড়া')
+    b.type = 'button'; part('d', v.day); part('t', v.title); part(p.published ? 's' : 's draft', p.published ? T('সাইটে আছে', 'On the site') : T('খসড়া', 'Draft'))
     b.onclick = () => edit(p); li.append(b); return li
   }))
-  if (!rows.length) { const li = document.createElement('li'); li.className = 'note'; li.textContent = 'এখানে এখনো কিছু লেখা হয়নি।'; $('posts').append(li) }
+  if (!rows.length) { const li = document.createElement('li'); li.className = 'note'; li.textContent = T('এখানে এখনো কিছু লেখা হয়নি।', 'Nothing has been written here yet.'); $('posts').append(li) }
   show('list')
 }
-for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { tab = b.dataset.tab; say(''); list() }
+for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { tab = b.dataset.tab; say(); list() }
 
 // ---- Editor ----
 const section = () => document.querySelector('[name=section]:checked').value
-const hint = () => { $('hint').textContent = (section() === 'update' ? 'প্রতিটি লাইন আলাদা পয়েন্ট হিসেবে দেখাবে।' : 'প্রতিটি লাইন আলাদা অনুচ্ছেদ হবে।') + ' ইংরেজি খালি রাখলে ইংরেজি পেজে বাংলা লেখাটিই দেখাবে।' }
+const hint = () => {
+  $('hint').textContent = (section() === 'update' ? T('প্রতিটি লাইন আলাদা পয়েন্ট হিসেবে দেখাবে।', 'Each line becomes its own bullet point.') : T('প্রতিটি লাইন আলাদা অনুচ্ছেদ হবে।', 'Each line becomes its own paragraph.'))
+    + T(' ইংরেজি খালি রাখলে ইংরেজি পেজে বাংলা লেখাটিই দেখাবে।', ' If the English is left empty, the English page shows the Bangla text.')
+}
+const heading = () => { $('edit-title').textContent = open ? T('লেখা বদলান', 'Edit post') : T('নতুন লেখা', 'New post') }
 function picture(src) { if (src) $('pic').src = src; else $('pic').removeAttribute('src'); $('pic').hidden = !src; $('nopic').hidden = !src }
 function edit(p) {
-  open = p; picked = null; removed = false; say('')
+  open = p; picked = null; removed = false; say()
   const now = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date())
-  const v = p || { section: tab, event_date: now, label_bn: tab === 'update' ? 'PoultryMedix' : 'খবর', published: false }
+  const v = p || { section: tab, event_date: now, ...(tab === 'update' ? { label_bn: 'PoultryMedix', label_en: 'PoultryMedix' } : { label_bn: 'খবর', label_en: 'News' }), published: false }
   for (const k of TEXTS) { $(k).value = v[k] || ''; $(k).removeAttribute('aria-invalid') }
+  label = { label_bn: v.label_bn || '', label_en: v.label_en || LABELS[v.label_bn] || v.label_bn || '' }; $('label').value = label[T('label_bn', 'label_en')]
   document.querySelector(`[name=section][value=${v.section}]`).checked = true
   $('month_only').checked = !!v.month_only; $('published').checked = !!v.published; $('file').value = ''
   picture(imageUrl(v.image)); hint()
-  $('edit-title').textContent = p ? 'লেখা বদলান' : 'নতুন লেখা'; $('del').hidden = !p
+  heading(); $('del').hidden = !p
   dirty = false; show('edit'); scrollTo(0, 0); $('title_bn').focus({ preventScroll: true })
 }
-const leave = () => !dirty || confirm('যা লিখেছেন তা সেভ হয়নি। তবু বের হবেন?')
+const leave = () => !dirty || confirm(T('যা লিখেছেন তা সেভ হয়নি। তবু বের হবেন?', 'What you wrote is not saved. Leave anyway?'))
 $('add').onclick = () => edit(null)
-$('cancel').onclick = () => { if (leave()) { dirty = false; say(''); list() } }
+$('cancel').onclick = () => { if (leave()) { dirty = false; say(); list() } }
 $('edit').oninput = () => { dirty = true; hint() }
 addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault() })
 
@@ -99,7 +136,7 @@ async function shrink(file) {
 }
 $('file').onchange = async () => {
   const f = $('file').files[0]; if (!f) return
-  try { picked = await shrink(f); removed = false; picture(URL.createObjectURL(picked)); say('') } catch { picked = null; $('file').value = ''; say('এই ছবিটি খোলা যাচ্ছে না। JPG, PNG বা WebP দিন।', true) }
+  try { picked = await shrink(f); removed = false; picture(URL.createObjectURL(picked)); say() } catch { picked = null; $('file').value = ''; say('এই ছবিটি খোলা যাচ্ছে না। JPG, PNG বা WebP দিন।', 'This picture cannot be opened. Use a JPG, PNG or WebP.', true) }
 }
 $('nopic').onclick = () => { picked = null; removed = true; dirty = true; $('file').value = ''; picture('') }
 const drop = (name) => (name && !name.startsWith('/') ? call('/storage/v1/object/site-media', { method: 'DELETE', body: { prefixes: [name] } }).catch((e) => console.warn('old picture stays', e)) : null)
@@ -109,12 +146,11 @@ $('edit').onsubmit = async (e) => {
   e.preventDefault()
   const row = { section: section(), month_only: $('month_only').checked, published: $('published').checked }
   for (const k of TEXTS) row[k] = $(k).value.trim()
-  const known = open && open.label_bn === row.label_bn ? open.label_en : ''
-  row.label_en = known || LABELS[row.label_bn] || row.label_bn
-  const wrong = [[!row.event_date, 'event_date', 'তারিখ দিন।'], [!row.title_bn, 'title_bn', 'বাংলা শিরোনাম লিখুন।'], [row.link_url && !safeLink(row.link_url), 'link_url', 'লিংক https:// দিয়ে শুরু হতে হবে।']]
+  Object.assign(row, typed())
+  const wrong = [[!row.event_date, 'event_date', 'তারিখ দিন।', 'Choose a date.'], [!row.title_bn, 'title_bn', 'বাংলা শিরোনাম লিখুন।', 'Write the Bangla title.'], [row.link_url && !safeLink(row.link_url), 'link_url', 'লিংক https:// দিয়ে শুরু হতে হবে।', 'The link must start with https://.']]
   for (const [, k] of wrong) $(k).removeAttribute('aria-invalid')
   const first = wrong.find(([bad]) => bad)
-  if (first) { $(first[1]).setAttribute('aria-invalid', 'true'); $(first[1]).focus(); return say(first[2], true) }
+  if (first) { $(first[1]).setAttribute('aria-invalid', 'true'); $(first[1]).focus(); return say(first[2], first[3], true) }
   busy(true); let fresh = ''
   try {
     const old = open?.image || ''
@@ -127,28 +163,29 @@ $('edit').onsubmit = async (e) => {
     if (!saved?.length) throw new Error('nothing was saved')
     fresh = ''; dirty = false; tab = row.section
     if (old && old !== row.image) drop(old)
-    await load(); say(row.published ? 'সেভ হয়েছে, সাইটে এখনই দেখা যাচ্ছে।' : 'খসড়া হিসেবে সেভ হয়েছে।')
-  } catch (err) { if (fresh) drop(fresh); failed(err, 'সেভ হয়নি।') } finally { busy(false) }
+    await load(); row.published ? say('সেভ হয়েছে, সাইটে এখনই দেখা যাচ্ছে।', 'Saved. It is on the site now.') : say('খসড়া হিসেবে সেভ হয়েছে।', 'Saved as a draft.')
+  } catch (err) { if (fresh) drop(fresh); failed(err, 'সেভ হয়নি।', 'Not saved.') } finally { busy(false) }
 }
 $('del').onclick = async () => {
-  if (!confirm(`"${open.title_bn}" একেবারে মুছে যাবে, ফেরত আনা যাবে না। মুছবেন?`)) return
+  if (!confirm(T(`"${open.title_bn}" একেবারে মুছে যাবে, ফেরত আনা যাবে না। মুছবেন?`, `"${readPost(open, false).title}" will be deleted for good and cannot be brought back. Delete it?`))) return
   busy(true)
   try {
     const gone = await call(`/rest/v1/site_posts?id=eq.${open.id}`, { method: 'DELETE', headers: { prefer: 'return=representation' } })
     if (!gone?.length) throw new Error('nothing was deleted')
-    drop(open.image); dirty = false; await load(); say('মুছে ফেলা হয়েছে।')
-  } catch (err) { failed(err, 'মোছা যায়নি।') } finally { busy(false) }
+    drop(open.image); dirty = false; await load(); say('মুছে ফেলা হয়েছে।', 'Deleted.')
+  } catch (err) { failed(err, 'মোছা যায়নি।', 'Not deleted.') } finally { busy(false) }
 }
 
 // ---- Start ----
+speak()
 async function start() {
   const q = new URLSearchParams(location.search), code = q.get('code'), error = q.get('error')
   if (code || error) history.replaceState(null, '', '/admin/')
   try {
     if (code && box.get('verifier')) { const secret = box.get('verifier'); box.set('verifier', ''); await token('pkce', { auth_code: code, code_verifier: secret }) } else session = JSON.parse(box.get('session') || 'null')
-    if (!session) { show('login'); return error ? say('সাইন ইন হয়নি। আবার চেষ্টা করুন।', true) : undefined }
-    if (!(await call('/rest/v1/rpc/is_site_editor', { method: 'POST', body: {} }))) { await signOut(); return say('এই অ্যাকাউন্টের অনুমতি নেই। pranimedix@gmail.com দিয়ে সাইন ইন করুন।', true) }
+    if (!session) { show('login'); return error ? say('সাইন ইন হয়নি। আবার চেষ্টা করুন।', 'The sign-in did not finish. Please try again.', true) : undefined }
+    if (!(await call('/rest/v1/rpc/is_site_editor', { method: 'POST', body: {} }))) { await signOut(); return say('এই অ্যাকাউন্টের অনুমতি নেই। pranimedix@gmail.com দিয়ে সাইন ইন করুন।', 'This account has no permission. Sign in with pranimedix@gmail.com.', true) }
     await load()
-  } catch (e) { show('login'); failed(e, 'প্যানেল খোলা যায়নি।') }
+  } catch (e) { show('login'); failed(e, 'প্যানেল খোলা যায়নি।', 'The panel could not be opened.') }
 }
 start()
