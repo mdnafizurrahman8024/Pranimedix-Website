@@ -92,25 +92,10 @@ export function pages(lang) {
   <div>
     <h1>${T('প্রাণীর রোগ ধরা পড়ুক শুরুতেই', 'Catch animal disease early')}</h1>
     <p class="lead">${T('বাংলাদেশের খামারি, ভেট ও ভেটেরিনারি শিক্ষার্থীদের জন্য আমরা প্রাণিস্বাস্থ্যের অ্যাপ বানাই। শুরু মুরগি দিয়ে, এরপর গবাদিপশু, পোষা প্রাণী ও মাছ।', 'We make animal health apps for farmers, vets and veterinary students in Bangladesh. We start with poultry. Livestock, pets and fish come next.')}</p>
-    <div class="acts"><a class="btn" href="${u('/poultry/')}">${T('PoultryMedix দেখুন', 'See PoultryMedix')}</a><a class="btn alt" href="${u('/safety/')}">${T('AI কতটা নিরাপদ', 'How safe is the AI')}</a></div>
+    <div class="acts"><a class="btn" href="#apps">${T('অ্যাপগুলো দেখুন', 'See the apps')}</a><a class="btn alt" href="${u('/safety/')}">${T('AI কতটা নিরাপদ', 'How safe is the AI')}</a></div>
   </div>
   ${ring}
 </div></section>
-
-<section class="wrap split story">
-  <div>
-    <h2>${T('নিজের ভাষায় লিখুন, অ্যাপ লক্ষণ বুঝে নেবে', 'Write it your way and the app finds the signs')}</h2>
-    <p class="lead">${T('শুদ্ধ বানান বা ডাক্তারি শব্দ জানতে হবে না। বাংলা, ইংরেজি, বাংলিশ বা আঞ্চলিক ভাষা, সবই চলে।', 'No medical words or perfect spelling needed. Bangla, English, a mix of both or a local dialect all work.')}</p>
-    <dl class="trail">
-      <div><dt>${T('খামারি লিখলেন', 'The farmer writes')}</dt><dd class="said">${T('আমার ব্রয়লার মুরগির বয়স ২৫ দিন। লাল পায়খানা করছে, ঝিমাচ্ছে, খাবার কম খাচ্ছে। কাশি নাই।', 'My broilers are 25 days old. They pass bloody droppings, look sleepy and eat less. No cough.')}</dd></div>
-      <div><dt>${T('অ্যাপ বুঝল', 'The app understands')}</dt><dd>${T('রক্তমিশ্রিত পায়খানা, ঝিমুনি, খাবার কম খাওয়া। কাশি নেই।', 'Bloody droppings, drowsy birds, eating less. No coughing.')}</dd></div>
-      <div><dt>${T('অ্যাপ জানাল', 'The app answers')}</dt><dd><strong>${T('কক্সিডিওসিস (রক্ত আমাশয়), সম্ভাবনা বেশি', 'Coccidiosis, likely')}</strong><br>${T('সঙ্গে কারণ, খামারে এখন কী করবেন এবং তথ্যের সূত্র। ওষুধের জন্য ভেটের কাছে যেতে বলে।', 'With the reason, what to do on the farm now and the sources. For medicine it sends you to a vet.')}</dd></div>
-    </dl>
-    <p class="note">${T('উদাহরণ লেখা দিয়ে PoultryMedix-এ করা পরীক্ষা, সঙ্গের ছবিটি তারই ফলাফল।', 'A test run in PoultryMedix with sample text. The screen shown is its result.')}</p>
-  </div>
-  ${phone('check', T('PoultryMedix-এ রোগ যাচাইয়ের ফলাফল: কক্সিডিওসিস, সম্ভাবনা বেশি', 'PoultryMedix result screen: coccidiosis, likely'))}
-</section>
-${film}
 
 <section class="wrap" id="apps">
   <h2>${T('চার ধরনের প্রাণী, চারটি অ্যাপ', 'Four kinds of animals, four apps')}</h2>
@@ -126,24 +111,11 @@ ${film}
 </section>
 
 <section class="wrap">
-  <h2>${T('কার কী কাজে লাগে', 'Who it helps, and how')}</h2>
-  <p class="lead">${T('PoultryMedix-এ এখন যা আছে।', 'What PoultryMedix has today.')}</p>
+  <h2>${T('কাদের জন্য', 'Who it is for')}</h2>
   <div class="who">
-    <div><h3>${T('খামারি', 'Farmers')}</h3><ul>
-      <li>${T('লক্ষণ বা ছবি দিয়ে রোগ যাচাই', 'Check a disease from signs or a photo')}</li>
-      <li>${T('ওষুধের পর মাংস ও ডিম কবে বিক্রি নিরাপদ', 'When meat and eggs are safe to sell after medicine')}</li>
-      <li>${T('টিকার সময়সূচি ও মনে করিয়ে দেওয়া', 'Vaccine schedule with reminders')}</li>
-      <li>${T('শেডের নকশা ও লাভ-খরচের হিসাব', 'Shed design and break-even costs')}</li></ul></div>
-    <div><h3>${T('রেজিস্টার্ড ভেট', 'Registered vets')}</h3><ul>
-      <li>${T('খামারির সঙ্গে ভিডিও পরামর্শ', 'Video consultations with farmers')}</li>
-      <li>${T('ডিজিটাল প্রেসক্রিপশন', 'Digital prescriptions')}</li>
-      <li>${T('ইন্টার্নের প্রেসক্রিপশনে কো-সাইন', 'Co-signing interns’ prescriptions')}</li>
-      <li>${T('চিকিৎসা প্রোটোকলসহ হ্যান্ডবুক', 'A handbook with treatment protocols')}</li></ul></div>
-    <div><h3>${T('শিক্ষার্থী ও ইন্টার্ন', 'Students and interns')}</h3><ul>
-      <li>${T('রোগের হ্যান্ডবুক ও ছবির গ্যালারি', 'Disease handbook and picture gallery')}</li>
-      <li>${T('Vet Circle-এ কেস নিয়ে আলোচনা', 'Case discussions in Vet Circle')}</li>
-      <li>${T('কুইজ ও সাপ্তাহিক কেস চ্যালেঞ্জ', 'Quizzes and weekly case challenges')}</li>
-      <li>${T('হ্যান্ডবুকে সংশোধনের প্রস্তাব', 'Suggesting edits to the handbook')}</li></ul></div>
+    <div><h3>${T('খামারি ও প্রাণীর মালিক', 'Farmers and animal owners')}</h3><p>${T('অসুস্থতার লক্ষণ আগে চিনতে, আর কখন ভেট ডাকতে হবে তা বুঝতে।', 'To spot the signs of illness early and know when to call a vet.')}</p></div>
+    <div><h3>${T('রেজিস্টার্ড ভেট', 'Registered vets')}</h3><p>${T('দূর থেকেও পরামর্শ ও প্রেসক্রিপশন দিতে, রেকর্ড গুছিয়ে রেখে।', 'To advise and prescribe from a distance, with the records in order.')}</p></div>
+    <div><h3>${T('শিক্ষার্থী ও ইন্টার্ন', 'Students and interns')}</h3><p>${T('বইয়ের পড়া আসল কেসের সঙ্গে মিলিয়ে শিখতে।', 'To learn by matching the textbook with real cases.')}</p></div>
   </div>
 </section>
 
@@ -185,12 +157,47 @@ ${film}
   ${phone('home', T('PoultryMedix-এর হোম স্ক্রিনের টুলগুলো', 'The tools on the PoultryMedix home screen')).replace('loading="lazy"', '')}
 </div></section>
 ${film}
+<section class="wrap split story">
+  <div>
+    <h2>${T('নিজের ভাষায় লিখুন, অ্যাপ লক্ষণ বুঝে নেবে', 'Write it your way and the app finds the signs')}</h2>
+    <p class="lead">${T('শুদ্ধ বানান বা ডাক্তারি শব্দ জানতে হবে না। বাংলা, ইংরেজি, বাংলিশ বা আঞ্চলিক ভাষা, সবই চলে।', 'No medical words or perfect spelling needed. Bangla, English, a mix of both or a local dialect all work.')}</p>
+  </div>
+  <div>
+    <dl class="trail">
+      <div><dt>${T('খামারি লিখলেন', 'The farmer writes')}</dt><dd class="said">${T('আমার ব্রয়লার মুরগির বয়স ২৫ দিন। লাল পায়খানা করছে, ঝিমাচ্ছে, খাবার কম খাচ্ছে। কাশি নাই।', 'My broilers are 25 days old. They pass bloody droppings, look sleepy and eat less. No cough.')}</dd></div>
+      <div><dt>${T('অ্যাপ বুঝল', 'The app understands')}</dt><dd>${T('রক্তমিশ্রিত পায়খানা, ঝিমুনি, খাবার কম খাওয়া। কাশি নেই।', 'Bloody droppings, drowsy birds, eating less. No coughing.')}</dd></div>
+      <div><dt>${T('অ্যাপ জানাল', 'The app answers')}</dt><dd><strong>${T('কক্সিডিওসিস (রক্ত আমাশয়), সম্ভাবনা বেশি', 'Coccidiosis, likely')}</strong><br>${T('সঙ্গে কারণ, খামারে এখন কী করবেন এবং তথ্যের সূত্র। ওষুধের জন্য ভেটের কাছে যেতে বলে।', 'With the reason, what to do on the farm now and the sources. For medicine it sends you to a vet.')}</dd></div>
+    </dl>
+    <p class="note">${T('উদাহরণ লেখা দিয়ে PoultryMedix-এ করা পরীক্ষা।', 'A test run in PoultryMedix with sample text.')}</p>
+  </div>
+</section>
 <section class="wrap" id="features"><h2>${T('অ্যাপে যা যা আছে', 'What the app does')}</h2>
   <p class="lead">${T('একটি বিষয় বাছুন, পাশের ফোনে তার আসল পর্দা দেখুন।', 'Choose a topic to see its real screen on the phone.')}</p>
   <div class="tour">
     ${TOUR.map((x, k) => `<input type="radio" name="tour" id="t-${x.id}" value="${x.id}"${k ? '' : ' checked'}>`).join('')}
     <div class="topics">${TOUR.map((x) => `<label for="t-${x.id}">${P(x.tab)}${x.fresh ? `<span class="fresh">${T('নতুন', 'New')}</span>` : ''}</label>`).join('')}</div>
     <div class="panes">${TOUR.map((x) => `<article class="pane p-${x.id}"><div><h3>${P(x.title)}</h3><p class="lead">${P(x.lead)}</p><ul class="ticks">${x.points.map((y) => `<li>${P(y)}</li>`).join('')}</ul></div>${phone(x.shot, P(x.alt))}</article>`).join('')}</div>
+  </div>
+</section>
+<section class="wrap">
+  <h2>${T('কার কী কাজে লাগে', 'Who it helps, and how')}</h2>
+  <p class="lead">${T('PoultryMedix-এ এখন যা আছে।', 'What PoultryMedix has today.')}</p>
+  <div class="who">
+    <div><h3>${T('খামারি', 'Farmers')}</h3><ul>
+      <li>${T('লক্ষণ বা ছবি দিয়ে রোগ যাচাই', 'Check a disease from signs or a photo')}</li>
+      <li>${T('ওষুধের পর মাংস ও ডিম কবে বিক্রি নিরাপদ', 'When meat and eggs are safe to sell after medicine')}</li>
+      <li>${T('টিকার সময়সূচি ও মনে করিয়ে দেওয়া', 'Vaccine schedule with reminders')}</li>
+      <li>${T('শেডের নকশা ও লাভ-খরচের হিসাব', 'Shed design and break-even costs')}</li></ul></div>
+    <div><h3>${T('রেজিস্টার্ড ভেট', 'Registered vets')}</h3><ul>
+      <li>${T('খামারির সঙ্গে ভিডিও পরামর্শ', 'Video consultations with farmers')}</li>
+      <li>${T('ডিজিটাল প্রেসক্রিপশন', 'Digital prescriptions')}</li>
+      <li>${T('ইন্টার্নের প্রেসক্রিপশনে কো-সাইন', 'Co-signing interns’ prescriptions')}</li>
+      <li>${T('চিকিৎসা প্রোটোকলসহ হ্যান্ডবুক', 'A handbook with treatment protocols')}</li></ul></div>
+    <div><h3>${T('শিক্ষার্থী ও ইন্টার্ন', 'Students and interns')}</h3><ul>
+      <li>${T('রোগের হ্যান্ডবুক ও ছবির গ্যালারি', 'Disease handbook and picture gallery')}</li>
+      <li>${T('Vet Circle-এ কেস নিয়ে আলোচনা', 'Case discussions in Vet Circle')}</li>
+      <li>${T('কুইজ ও সাপ্তাহিক কেস চ্যালেঞ্জ', 'Quizzes and weekly case challenges')}</li>
+      <li>${T('হ্যান্ডবুকে সংশোধনের প্রস্তাব', 'Suggesting edits to the handbook')}</li></ul></div>
   </div>
 </section>
 <section class="wrap"><h2>${T('আরও যা আছে', 'Also in the app')}</h2><div class="who">
