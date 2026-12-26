@@ -68,6 +68,7 @@ ${page.hidden ? '<meta name="robots" content="noindex">' : `<link rel="canonical
   <nav aria-label="${T('নীতি', 'Policies')}"><a href="${u('/privacy/')}">${T('প্রাইভেসি নীতি', 'Privacy policy')}</a><a href="${u('/terms/')}">${T('ব্যবহারের শর্ত', 'Terms of use')}</a><a href="${u('/delete-account/')}">${T('অ্যাকাউন্ট মোছা', 'Delete account')}</a></nav>
   <p class="fine">${T('PraniMedix-এর অ্যাপ প্রাথমিক যাচাইয়ের সহায়ক, রেজিস্টার্ড ভেটেরিনারিয়ানের বিকল্প নয়।', 'PraniMedix apps help with a first check and do not replace a registered veterinarian.')} © ${T('২০২৬', '2026')} PraniMedix. ${T('প্রতিষ্ঠাতা ও প্রধান নির্বাহী', 'Founder &amp; CEO')}: Md. Nafizur Rahman</p>
 </div></footer>
+<dialog class="pop" id="pop" aria-label="${T('ভিডিও বা ছবি', 'Film or picture')}"><button type="button" class="shut" aria-label="${T('বন্ধ করুন', 'Close')}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="in"></div><p class="alt">${T('ভিডিও আসতে কয়েক সেকেন্ড লাগতে পারে।', 'The film may take a few seconds to load.')} <a target="_blank" rel="noopener" href="${cfg.siteUrl}">${T('না চললে Google Drive-এ খুলুন', 'If it does not play, open it in Google Drive')}</a></p></dialog>
 </body>
 </html>
 `

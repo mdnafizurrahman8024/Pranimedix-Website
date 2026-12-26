@@ -1,6 +1,20 @@
 // App updates and activities. Newest first. Every entry must be something that really happened.
 // Text is [Bangla, English]. To add one, copy a block and change it; both pages and the home page follow.
 export const UPDATES = [
+  { date: '2026-12-26', app: 'PoultryMedix', image: 'app-scan', title: ['এক অ্যাকাউন্টে চার ভূমিকা, স্ক্যান আরও দ্রুত', 'Four roles in one account, and faster scans'], items: [
+    ['এক অ্যাকাউন্টে খামারি, শিক্ষার্থী, ইন্টার্ন ও রেজিস্টার্ড ভেট: প্রতিটি পেশাগত ভূমিকার পরিচয় আলাদা করে যাচাই হয়', 'Farmer, student, intern and registered vet in one account, with a separate identity check for each professional role'],
+    ['একটি AI মডেল ধীর হলে আরেকটি উত্তর দেয়, তাই প্রেসক্রিপশন স্ক্যান ও চ্যাট আটকে থাকে না', 'When one AI model is slow another one answers, so prescription scans and chat no longer hang'],
+    ['নতুন প্রথম পাতা ও সেটিংস', 'A new first page and settings']] },
+  { date: '2026-12-26', app: 'PoultryMedix', image: 'app-shed', title: ['আবহাওয়া দেখে চলে 3D শেড, সঙ্গে কবুতরের ঘর', 'A 3D shed that follows the weather, and pigeon houses'], items: [
+    ['খামারের এখনকার আবহাওয়া দেখে ফ্যান, কুলিং প্যাড ও পর্দা চলে, কেন চলছে তা-ও লেখা থাকে', 'Fans, cooling pads and curtains follow the current weather at the farm, with the reason written beside them'],
+    ['কবুতরের জন্য খোপ, লফট বা খাঁচার মাপ ও 3D নকশা', 'Sizes and 3D plans for pigeon boxes, lofts and cages']] },
+  { date: '2026-12-25', app: 'PoultryMedix', image: 'app-map', title: ['পুরো খামার এক নকশায়', 'The whole farm in one plan'], items: [
+    ['শেড, গেট, গুদাম, পুকুর ও মরা পাখির গর্ত কোথায় বসবে, নিরাপদ দূরত্বসহ 3D ম্যাপে', 'A 3D map of where the shed, gate, store, pond and dead-bird pit should go, with safe distances'],
+    ['আগের চেয়ে বাস্তব 3D শেড, উঠান ও পুকুরসহ', 'A more realistic 3D shed, with yard and pond'],
+    ['কয়েক রকম পাখি একসঙ্গে রাখলে কী নিয়ম মানবেন, তার গাইড', 'A guide to the rules when several kinds of birds share one farm']] },
+  { date: '2026-12-25', app: 'PoultryMedix', title: ['ইন্টার্ন ভেটের “আমার কেস”', '“My cases” for intern vets'], items: [
+    ['নিজের কেস লিখে রাখা ও প্রেসক্রিপশনের খসড়া করা', 'Interns record their cases and draft prescriptions'],
+    ['রেজিস্টার্ড ভেট দেখে স্বাক্ষর করলে তবেই প্রেসক্রিপশন চূড়ান্ত হয়', 'A prescription becomes final only when a registered vet reviews and signs it']] },
   { date: '2026-12-24', app: 'PoultryMedix', title: ['রোগ যাচাই চার ধাপে', 'Disease check in four steps'], items: [
     ['ছবি আগে যাচাই হয়: মুরগির ছবি না হলে বা ঝাপসা হলে ব্যবহার করা হয় না', 'Photos are checked first: one that is not poultry or is blurred is not used'],
     ['বাংলা, ইংরেজি, বাংলিশ বা আঞ্চলিক ভাষায় লেখা লক্ষণ বোঝে', 'Understands signs written in Bangla, English, a mix of both or a dialect'],
@@ -42,6 +56,8 @@ export const NEXT = [
   ['ছবির মডেলকে আরও ছবি দিয়ে শেখানো', 'Training the photo model on more pictures'],
 ]
 export const ACTIVITIES = [
+  { date: '2026-12-25', kind: ['ভিডিও', 'Film'], title: ['PoultryMedix-এর প্রামাণ্যচিত্র', 'The PoultryMedix documentary'], image: 'film-documentary',
+    text: ['একজন শিক্ষার্থী-খামারির গল্পে দেখানো হয়েছে ভুল অ্যান্টিবায়োটিকের ঝুঁকি আর অ্যাপটি কীভাবে সাহায্য করে। ৩ মিনিট ১২ সেকেন্ড, বাংলা কণ্ঠ, ইংরেজি সাবটাইটেল।', 'The story of a student who keeps a small farm, the risk of the wrong antibiotic and how the app helps. 3 minutes 12 seconds, in Bangla with English subtitles.'], link: ['/poultry/#film', ['ভিডিওটি দেখুন', 'Watch the film']] },
   { date: '2026-12-24', kind: ['সেমিনার', 'Seminar'], title: ['লেয়ার খামার নিয়ে ফ্রি সেমিনারের ঘোষণা', 'Free layer farming seminar announced'],
     text: ['Zun Synthesis Academy-র সঙ্গে "Layer Farming Excellence" সেমিনারের প্রথম পর্ব। বিষয়: মাঠের প্রধান রোগ, অ্যান্টিবায়োটিক ছাড়া ব্রুডিং ও PoultryMedix-এর সরাসরি প্রদর্শনী।', 'Part 1 of “Layer Farming Excellence”, with Zun Synthesis Academy. Topics: key field diseases, brooding without antibiotics and a live PoultryMedix demo.'], link: ['/learn/', ['সেমিনার দেখুন', 'See the seminar']] },
   { date: '2026-11-29', kind: ['প্রশিক্ষণ', 'Training'], title: ['AI Navigator 2026 প্রশিক্ষণ সম্পন্ন', 'AI Navigator 2026 training completed'],

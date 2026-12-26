@@ -14,16 +14,54 @@ const APPS = [
 const arrow = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
 const name = (n) => `<span class="nm" lang="en">${n.replace('Medix', '<b>Medix</b>')}</span>`
 
+// The PoultryMedix page: one topic at a time beside one phone. `fresh` marks what is new; clear it after a few weeks.
+const TOUR = [
+  { id: 'check', shot: 'check', tab: ['রোগ যাচাই', 'Disease check'], title: ['রোগ যাচাই', 'Disease check'], alt: ['রোগ যাচাইয়ের ফলাফল', 'A disease check result'],
+    lead: ['লক্ষণ লিখুন, চাইলে অসুস্থ মুরগি, পায়খানা বা কাটা মুরগির স্পষ্ট ছবি দিন।', 'Describe the signs. You can add a clear photo of the sick bird, its droppings or an opened bird.'],
+    points: [['কোন লক্ষণগুলো বুঝেছে আগে তা দেখায়, ভুল হলে ঠিক করে নিন', 'It first shows which signs it understood, so you can correct them'], ['সম্ভাব্য রোগ: সম্ভাবনা বেশি, হতে পারে বা কম', 'Possible diseases marked likely, possible or less likely'], ['খামারে এখন কী করবেন, আর কখন ভেট ডাকবেন', 'What to do on the farm now and when to call a vet'], ['ইন্টারনেট না থাকলেও লেখা লক্ষণ মিলিয়ে দেখে, তবে ফল “হতে পারে”-র ওপরে যায় না', 'Without internet it still compares written signs, but never goes above “possible”']] },
+  { id: 'scan', shot: 'scan', tab: ['ওষুধ ও বিক্রির তারিখ', 'Medicine and selling date'], title: ['ওষুধের পর বিক্রির নিরাপদ তারিখ', 'The safe selling date after medicine'], alt: ['প্রেসক্রিপশন স্ক্যানে নিষিদ্ধ ওষুধের লাল সতর্কতা', 'Red warning for a banned medicine after a prescription scan'],
+    lead: ['প্রেসক্রিপশনের ছবি তুলুন বা ওষুধের নাম খুঁজুন।', 'Take a photo of the prescription or search for the medicine.'],
+    points: [['স্ক্যানে পড়া নামগুলো আপনি মিলিয়ে নিলে তবেই যাচাই হয়', 'Nothing is checked until you confirm the names the scan read'], ['মাংস ও ডিম কোন তারিখ থেকে বিক্রি নিরাপদ', 'The date from which meat and eggs are safe to sell'], ['বাংলাদেশে নিষিদ্ধ ওষুধে লাল সতর্কতা, কোনো ডোজ দেখায় না', 'A red warning and no dose for medicines banned in Bangladesh'], ['তথ্য না থাকলে “ডাটাবেজে নেই” বলে, আন্দাজ করে না', 'When a value is missing it says “not in database” and never guesses']] },
+  { id: 'plan', shot: 'plan', tab: ['খামারের পরিকল্পনা', 'Farm planning'], title: ['নতুন খামারের পরিকল্পনা', 'Planning a new farm'], alt: ['খামার পরিকল্পনার টুলগুলো', 'The farm planning tools'],
+    lead: ['মুরগির সংখ্যা দিন, শেডের মাপ ও খরচের হিসাব পেয়ে যান।', 'Enter the number of birds to get the shed size and the costs.'],
+    points: [['খাবার ও পানির পাত্র কয়টি লাগবে', 'How many feeders and drinkers you need'], ['খাদ্য রূপান্তর হার (FCR) ও প্রতি কেজির খরচ', 'Feed conversion ratio and cost per kilogram'], ['জৈব-নিরাপত্তার চেকলিস্ট ও নিরাপদ দূরত্ব', 'Biosecurity checklist and safe distances']] },
+  { id: 'shed', shot: 'shed', fresh: true, tab: ['3D শেড', '3D shed'], title: ['আবহাওয়া দেখে চলা 3D শেড', 'A 3D shed that follows the weather'], alt: ['ফ্যান, খাবার ও পানির পাত্রসহ 3D শেড', '3D shed with fans, feeders and drinkers'],
+    lead: ['শেড বানানোর আগেই ঘুরিয়ে দেখুন, ভেতরে কী কোথায় থাকবে।', 'Look around the shed before you build it and see where everything goes.'],
+    points: [['খামারের এখনকার আবহাওয়া দেখে ফ্যান, প্যাড ও পর্দা চলে', 'Fans, pads and curtains follow the current weather at your farm'], ['কেন ফ্যান চলছে বা বন্ধ, তা লেখা থাকে', 'It says why a fan is on or off'], ['খোলা শেড ও নিয়ন্ত্রিত (EC) শেড, দুটির নকশা', 'Plans for open sheds and controlled (EC) sheds']] },
+  { id: 'map', shot: 'map', fresh: true, tab: ['খামারের ম্যাপ', 'Farm map'], title: ['পুরো খামার এক ম্যাপে', 'The whole farm on one map'], alt: ['শেড, গেট ও গুদামসহ খামারের 3D ম্যাপ', '3D farm map with shed, gate and store'],
+    lead: ['শেড, গেট, গুদাম, পুকুর ও মরা পাখির গর্ত কোথায় বসবে সাজিয়ে নিন।', 'Arrange the shed, gate, store, pond and dead-bird pit.'],
+    points: [['জিনিস সরালে নিরাপদ দূরত্ব ঠিক আছে কি না জানায়', 'Move something and it tells you whether the distance is still safe'], ['গরম ও শীতের বাতাসের দিক দেখা যায়', 'Shows the wind direction in summer and winter']] },
+  { id: 'mixed', shot: 'mixed', fresh: true, tab: ['মিশ্র খামার', 'Mixed farm'], title: ['কয়েক রকম পাখির গাইড', 'A guide for several kinds of birds'], alt: ['সোনালী ও হাঁস একসঙ্গে রাখার সতর্কতা', 'Warning about keeping Sonali chickens with ducks'],
+    lead: ['কোন পাখির সঙ্গে কোন পাখি রাখা ঠিক নয়, আর রাখলে কী নিয়ম মানবেন।', 'Which birds should not share a farm, and what to do if they already do.'],
+    points: [['কোন শেডে আগে ঢুকবেন, কোনটিতে পরে', 'Which shed to enter first and which one last'], ['প্রতিটি দলের টিকা, খাবার ও খরচ', 'Vaccines, feed and cost for each flock']] },
+  { id: 'pigeon', shot: 'pigeon', fresh: true, tab: ['কবুতরের ঘর', 'Pigeon house'], title: ['কবুতরের ঘরের নকশা', 'Planning a pigeon house'], alt: ['খুঁটির ওপর কবুতরের খোপের 3D নকশা', '3D plan of pigeon boxes on posts'],
+    lead: ['কত জোড়া রাখবেন জানালে খোপ, লফট বা খাঁচার মাপ দেয়।', 'Tell it how many pairs you keep and it sizes the boxes, loft or cages.'],
+    points: [['বিড়াল ও ইঁদুর ঠেকানোর টিনের চাল, দরজার উচ্চতাসহ 3D নকশা', '3D plan with door heights and the tin guard against cats and rats'], ['খাবার ও বাচ্চার হিসাব', 'Feed and squab estimates']] },
+  { id: 'roles', shot: 'roles', fresh: true, tab: ['চার ভূমিকা', 'Four roles'], title: ['এক অ্যাকাউন্টে চার ভূমিকা', 'Four roles in one account'], alt: ['প্রথম পাতায় ভূমিকা বাছাই', 'Choosing a role on the first page'],
+    lead: ['খামারি, ভেট শিক্ষার্থী, ইন্টার্ন ভেট ও রেজিস্টার্ড ভেটের জন্য আলাদা পর্দা।', 'Separate screens for farmers, vet students, intern vets and registered vets.'],
+    points: [['খামারি হিসেবে শুরু করতে পরিচয় যাচাই লাগে না', 'Starting as a farmer needs no identity check'], ['শিক্ষার্থী, ইন্টার্ন ও ভেটের পরিচয় আগে যাচাই হয়', 'Students, interns and vets are verified first'], ['ইন্টার্নের প্রেসক্রিপশনে রেজিস্টার্ড ভেটের স্বাক্ষর লাগে', 'An intern’s prescription needs a registered vet’s signature']] },
+]
+
 export function pages(lang) {
   const T = (bn, en) => (lang === 'bn' ? bn : en)
   const u = (path) => (lang === 'bn' ? path : '/en' + path)
   const phone = (shot, alt, cls = '') => `<figure class="phone ${cls}"><img src="/img/app-${shot}-${lang}.webp" width="640" height="1313" alt="${alt}" loading="lazy" decoding="async"></figure>`
+  const shotPic = (src, alt) => `<button type="button" class="shot" data-zoom="${src}" aria-label="${T('ছবি বড় করে দেখুন', 'Enlarge the picture')}: ${alt}"><img src="${src}" width="640" height="1313" alt="" loading="lazy" decoding="async"></button>`
   const mail = (subject, label = cfg.email) => `<a href="mailto:${cfg.email}?subject=${encodeURIComponent(subject)}">${label}</a>`
   const soon = T('পরীক্ষা চলছে, শিগগিরই উন্মুক্ত হবে', 'In testing, opening soon')
   const getApp = () => cfg.poultryWebApp || cfg.poultryAndroid
     ? `<div class="acts">${cfg.poultryWebApp ? `<a class="btn" href="${cfg.poultryWebApp}">${T('ওয়েবে খুলুন', 'Open web app')}</a>` : ''}${cfg.poultryAndroid ? `<a class="btn alt" href="${cfg.poultryAndroid}">${T('Android অ্যাপ নিন', 'Get the Android app')}</a>` : ''}</div>`
     : `<p class="soon">${soon}</p>`
   const P = ([bn, en]) => T(bn, en)
+  const filmUrl = `https://drive.google.com/file/d/${cfg.film.id}/view`
+  const film = `
+<section class="wrap film" id="film">
+  <a class="play" href="${filmUrl}" data-film="${cfg.film.id}" aria-label="${T('প্রামাণ্যচিত্রটি চালান', 'Play the documentary')}"><img src="/img/film-documentary.webp" width="1280" height="720" alt="${T('একটি খামারের মুরগি, প্রামাণ্যচিত্রের দৃশ্য', 'Chickens on a farm, a scene from the documentary')}" loading="lazy" decoding="async"><span class="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span></a>
+  <div><h2>${T('৩ মিনিটে PoultryMedix-এর গল্প', 'The PoultryMedix story in 3 minutes')}</h2>
+    <p class="lead">${T('একজন শিক্ষার্থী-খামারি, একটি অসুস্থ শেড আর ভুল অ্যান্টিবায়োটিকের ঝুঁকি। প্রামাণ্যচিত্রে অ্যাপের আসল পর্দা দেখা যায়।', 'A student with a small farm, a sick flock and the risk of the wrong antibiotic. The documentary shows real screens from the app.')}</p>
+    <div class="acts"><a class="btn" href="${filmUrl}" data-film="${cfg.film.id}">${T('ভিডিওটি দেখুন', 'Watch the film')}</a></div>
+    <p class="note">${T('৩:১২ মিনিট, বাংলা কণ্ঠ, ইংরেজি সাবটাইটেল', '3:12 minutes, Bangla voice, English subtitles')}</p></div>
+</section>`
   const day = (d) => new Intl.DateTimeFormat(T('bn-BD', 'en-GB'), d.length > 7 ? { day: 'numeric', month: 'long', year: 'numeric' } : { month: 'long', year: 'numeric' }).format(new Date(d.length > 7 ? `${d}T12:00:00` : `${d}-15T12:00:00`)).replace(',', '')
   const go = ([href, label]) => `<a class="more" href="${href.startsWith('/') ? u(href) : href}">${P(label)}${arrow}</a>`
   const status = (a) => (a.live ? soon : T('পরিকল্পনায় আছে', 'Planned'))
@@ -72,6 +110,7 @@ export function pages(lang) {
   </div>
   ${phone('check', T('PoultryMedix-এ রোগ যাচাইয়ের ফলাফল: কক্সিডিওসিস, সম্ভাবনা বেশি', 'PoultryMedix result screen: coccidiosis, likely'))}
 </section>
+${film}
 
 <section class="wrap" id="apps">
   <h2>${T('চার ধরনের প্রাণী, চারটি অ্যাপ', 'Four kinds of animals, four apps')}</h2>
@@ -145,30 +184,14 @@ export function pages(lang) {
     <p class="note">${T('ওয়েব ও Android। খবর পেতে লিখুন', 'Web and Android. For news, write to')} ${mail('PoultryMedix')}</p></div>
   ${phone('home', T('PoultryMedix-এর হোম স্ক্রিনের টুলগুলো', 'The tools on the PoultryMedix home screen')).replace('loading="lazy"', '')}
 </div></section>
-<section class="wrap split">
-  <div><h2>${T('রোগ যাচাই', 'Disease check')}</h2>
-    <p class="lead">${T('লক্ষণ লিখুন, চাইলে অসুস্থ মুরগি, পায়খানা বা কাটা মুরগির স্পষ্ট ছবি দিন।', 'Describe the signs. You can add a clear photo of the sick bird, its droppings or an opened bird.')}</p>
-    <ul class="ticks"><li>${T('কোন লক্ষণগুলো বুঝেছে আগে তা দেখায়, ভুল হলে ঠিক করে নিন', 'It first shows which signs it understood, so you can correct them')}</li>
-    <li>${T('সম্ভাব্য রোগ: সম্ভাবনা বেশি, হতে পারে বা কম', 'Possible diseases marked likely, possible or less likely')}</li>
-    <li>${T('খামারে এখন কী করবেন, আর কখন ভেট ডাকবেন', 'What to do on the farm now and when to call a vet')}</li>
-    <li>${T('ইন্টারনেট না থাকলেও লেখা লক্ষণ মিলিয়ে দেখে, তবে ফল “হতে পারে”-র ওপরে যায় না', 'Without internet it still compares written signs, but never goes above “possible”')}</li></ul></div>
-  ${phone('check', T('রোগ যাচাইয়ের ফলাফল', 'A disease check result'))}
-</section>
-<section class="wrap split flip">
-  ${phone('withdrawal', T('ডোজ ও উইথড্রয়াল ক্যালকুলেটর', 'Dose and withdrawal calculator'))}
-  <div><h2>${T('ওষুধের পর বিক্রির নিরাপদ তারিখ', 'The safe selling date after medicine')}</h2>
-    <p class="lead">${T('প্রেসক্রিপশনের ছবি তুলুন বা ওষুধের নাম খুঁজুন।', 'Take a photo of the prescription or search for the medicine.')}</p>
-    <ul class="ticks"><li>${T('মাংস ও ডিম কোন তারিখ থেকে বিক্রি নিরাপদ', 'The date from which meat and eggs are safe to sell')}</li>
-    <li>${T('বাংলাদেশে নিষিদ্ধ ওষুধে লাল সতর্কতা, কোনো ডোজ দেখায় না', 'A red warning and no dose for medicines banned in Bangladesh')}</li>
-    <li>${T('তথ্য না থাকলে “ডাটাবেজে নেই” বলে, আন্দাজ করে না', 'When a value is missing it says “not in database” and never guesses')}</li></ul></div>
-</section>
-<section class="wrap split">
-  <div><h2>${T('নতুন খামারের পরিকল্পনা', 'Planning a new farm')}</h2>
-    <p class="lead">${T('মুরগির সংখ্যা দিন, শেডের মাপ ও খরচের হিসাব পেয়ে যান।', 'Enter the number of birds to get the shed size and the costs.')}</p>
-    <ul class="ticks"><li>${T('শেডের 2D ও 3D নকশা, খাবার ও পানির পাত্রের সংখ্যাসহ', '2D and 3D shed design with feeder and drinker counts')}</li>
-    <li>${T('খাদ্য রূপান্তর হার (FCR) ও প্রতি কেজির খরচ', 'Feed conversion ratio and cost per kilogram')}</li>
-    <li>${T('জৈব-নিরাপত্তার চেকলিস্ট ও নিরাপদ দূরত্ব', 'Biosecurity checklist and safe distances')}</li></ul></div>
-  ${phone('plan', T('খামারের নকশা ও উদ্যোক্তা গাইড', 'Farm blueprint and startup guide'))}
+${film}
+<section class="wrap" id="features"><h2>${T('অ্যাপে যা যা আছে', 'What the app does')}</h2>
+  <p class="lead">${T('একটি বিষয় বাছুন, পাশের ফোনে তার আসল পর্দা দেখুন।', 'Choose a topic to see its real screen on the phone.')}</p>
+  <div class="tour">
+    ${TOUR.map((x, k) => `<input type="radio" name="tour" id="t-${x.id}" value="${x.id}"${k ? '' : ' checked'}>`).join('')}
+    <div class="topics">${TOUR.map((x) => `<label for="t-${x.id}">${P(x.tab)}${x.fresh ? `<span class="fresh">${T('নতুন', 'New')}</span>` : ''}</label>`).join('')}</div>
+    <div class="panes">${TOUR.map((x) => `<article class="pane p-${x.id}"><div><h3>${P(x.title)}</h3><p class="lead">${P(x.lead)}</p><ul class="ticks">${x.points.map((y) => `<li>${P(y)}</li>`).join('')}</ul></div>${phone(x.shot, P(x.alt))}</article>`).join('')}</div>
+  </div>
 </section>
 <section class="wrap"><h2>${T('আরও যা আছে', 'Also in the app')}</h2><div class="who">
   ${feat(T('ভেট ও আশপাশের খবর', 'Vets and your area'), [T('ভেটের সঙ্গে সময় নিয়ে ভিডিও পরামর্শ', 'Booked video consultations with a vet'), T('কাছের প্রাণিসম্পদ অফিস ও হাসপাতাল', 'Nearby livestock offices and hospitals'), T('এলাকার রোগের প্রাদুর্ভাব ম্যাপ', 'Outbreak map for your area')])}
@@ -253,14 +276,15 @@ export function pages(lang) {
 <section class="wrap top"><h1>${T('অ্যাপের আপডেট', 'App updates')}</h1>
   <p class="lead">${T('কবে কী যোগ হলো, এক জায়গায়। PoultryMedix এখনো পরীক্ষামূলক, তাই নতুন ফিচার আগে আমাদের টিম ব্যবহার করে দেখে।', 'What was added and when. PoultryMedix is still in testing, so our own team uses new features first.')}</p></section>
 <section class="wrap flush"><div class="soonbox"><h2>${T('সামনে যা আসছে', 'What comes next')}</h2><ul class="dots">${NEXT.map((x) => `<li>${P(x)}</li>`).join('')}</ul></div></section>
-<section class="wrap flush"><ol class="log" data-posts="update">${UPDATES.map((x) => `<li><div><time datetime="${x.date}">${day(x.date)}</time><span class="st" lang="en">${x.app}</span></div><div><h2>${P(x.title)}</h2><ul>${x.items.map((i) => `<li>${P(i)}</li>`).join('')}</ul></div></li>`).join('')}</ol></section>` }
+<section class="wrap flush"><ol class="log" data-posts="update">${UPDATES.map((x) => `<li><div><time datetime="${x.date}">${day(x.date)}</time><span class="st" lang="en">${x.app}</span></div><div${x.image ? ' class="withpic"' : ''}><div><h2>${P(x.title)}</h2><ul>${x.items.map((i) => `<li>${P(i)}</li>`).join('')}</ul></div>${x.image ? shotPic(`/img/${x.image}-${lang}.webp`, P(x.title)) : ''}</div></li>`).join('')}</ol></section>` }
   const activities = {
     path: '/activities/', title: T('খবর ও কার্যক্রম | PraniMedix', 'News and activities | PraniMedix'),
     desc: T('PraniMedix-এর সেমিনার, প্রতিযোগিতা, গবেষণা ও মাঠের কাজ।', 'Seminars, competitions, research and field work at PraniMedix.'),
     body: `
 <section class="wrap top"><h1>${T('খবর ও কার্যক্রম', 'News and activities')}</h1>
   <p class="lead">${T('সেমিনার, প্রতিযোগিতা ও গবেষণা: অ্যাপের বাইরে আমরা যা করছি।', 'Seminars, competitions and research: what we do beyond the app.')}</p></section>
-<section class="wrap flush"><ol class="log" data-posts="activity">${ACTIVITIES.map((x) => `<li><div><time datetime="${x.date}">${day(x.date)}</time><span class="st">${P(x.kind)}</span></div><div${x.image ? ' class="withpic"' : ''}><div><h2>${P(x.title)}</h2><p>${P(x.text)}</p>${x.link ? go(x.link) : ''}</div>${x.image ? `<img src="/img/${x.image}.webp" width="800" height="1000" alt="${T('AI Battle-এর আয়োজকদের দেওয়া কার্ড: PoultryMedix, টিম T07, সেরা ২৫', 'Card from the AI Battle organisers: PoultryMedix, team T07, top 25')}" loading="lazy">` : ''}</div></li>`).join('')}</ol></section>
+<a id="film-link" data-id="${cfg.film.id}" href="${filmUrl}" hidden></a>
+<section class="wrap flush"><ol class="log" data-posts="activity">${ACTIVITIES.map((x) => `<li><div><time datetime="${x.date}">${day(x.date)}</time><span class="st">${P(x.kind)}</span></div><div${x.image ? ' class="withpic"' : ''}><div><h2>${P(x.title)}</h2><p>${P(x.text)}</p>${x.link ? go(x.link) : ''}</div>${x.image === 'film-documentary' ? `<a class="play small" href="${filmUrl}" data-film="${cfg.film.id}" aria-label="${T('প্রামাণ্যচিত্রটি চালান', 'Play the documentary')}"><img src="/img/film-documentary.webp" width="1280" height="720" alt="" loading="lazy"><span class="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span></a>` : x.image ? `<img src="/img/${x.image}.webp" width="800" height="1000" alt="${T('AI Battle-এর আয়োজকদের দেওয়া কার্ড: PoultryMedix, টিম T07, সেরা ২৫', 'Card from the AI Battle organisers: PoultryMedix, team T07, top 25')}" loading="lazy">` : ''}</div></li>`).join('')}</ol></section>
 <section class="wrap split"><h2>${T('আমাদের সঙ্গে কিছু করতে চান?', 'Want to do something together?')}</h2><div><p class="lead">${T('খামারি প্রশিক্ষণ, সেমিনার বা গবেষণার প্রস্তাব থাকলে জানান।', 'Tell us if you have farmer training, a seminar or research in mind.')}</p>${go(['/join/', ['যেভাবে যুক্ত হবেন', 'How to join']])}</div></section>` }
 
   // ---- Join, questions --------------------------------------------------------------------------
@@ -353,7 +377,7 @@ ${parts.map(([h, b]) => `<h2>${h}</h2>${Array.isArray(b) ? `<ul>${b.map((x) => `
       T('<b>OpenWeather, OpenStreetMap, Esri:</b> আবহাওয়া ও ম্যাপ দেখাতে অবস্থানের স্থানাঙ্ক পায়', '<b>OpenWeather, OpenStreetMap, Esri:</b> receive coordinates to show weather and maps'),
       T('<b>Jitsi Meet:</b> ভিডিও পরামর্শ চালায়', '<b>Jitsi Meet:</b> carries video consultations')]],
     [T('যা করি না', 'What we do not do'), T('আপনার ব্যক্তিগত তথ্য বিক্রি করি না এবং ওষুধ বা বিজ্ঞাপন কোম্পানিকে দিই না।', 'We do not sell your personal data or give it to pharmaceutical or advertising companies.')],
-    [T('এই ওয়েবসাইট', 'This website'), T('এখানে লগইন, বিজ্ঞাপন বা ট্র্যাকিং নেই। হালকা বা গাঢ় থিমের পছন্দটি শুধু আপনার ব্রাউজারে থাকে। লেখার ফন্ট Google Fonts থেকে আসে, তাই ফন্ট আনার সময় Google আপনার আইপি ঠিকানা দেখতে পায়। কোর্স ও খবরের তালিকা একইভাবে Zun Synthesis Academy ও PraniMedix-এর ডাটাবেজ (Supabase) থেকে আসে।', 'There is no sign-in, advertising or tracking here. Your light or dark choice stays in your browser. Fonts load from Google Fonts, so Google sees your IP address when they load. The course and news list loads the same way from the Zun Synthesis Academy and PraniMedix databases (Supabase).')],
+    [T('এই ওয়েবসাইট', 'This website'), T('এখানে লগইন, বিজ্ঞাপন বা ট্র্যাকিং নেই। হালকা বা গাঢ় থিমের পছন্দটি শুধু আপনার ব্রাউজারে থাকে। লেখার ফন্ট Google Fonts থেকে আসে, তাই ফন্ট আনার সময় Google আপনার আইপি ঠিকানা দেখতে পায়। কোর্স ও খবরের তালিকা একইভাবে Zun Synthesis Academy ও PraniMedix-এর ডাটাবেজ (Supabase) থেকে আসে। প্রামাণ্যচিত্রটি Google Drive থেকে চলে, আর আপনি চালালে তবেই Google-এর সঙ্গে সংযোগ হয়।', 'There is no sign-in, advertising or tracking here. Your light or dark choice stays in your browser. Fonts load from Google Fonts, so Google sees your IP address when they load. The course and news list loads the same way from the Zun Synthesis Academy and PraniMedix databases (Supabase). The documentary plays from Google Drive, and only connects to Google when you press play.')],
     [T('আপনার অধিকার', 'Your rights'), T(`নিজের তথ্য দেখতে, ঠিক করতে বা মুছতে চাইলে ${mail('Privacy')} ঠিকানায় লিখুন। <a href="${u('/delete-account/')}">অ্যাকাউন্ট মোছার নিয়ম</a> আলাদা পেজে আছে।`, `To see, correct or delete your data, write to ${mail('Privacy')}. <a href="${u('/delete-account/')}">How to delete your account</a> has its own page.`)],
     [T('নীতির পরিবর্তন', 'Changes'), T('নীতি বদলালে এই পেজের তারিখ বদলাবে, আর বড় পরিবর্তন অ্যাপেও জানানো হবে।', 'When this policy changes, the date on this page changes too. Important changes are also announced in the app.')],
   ])
