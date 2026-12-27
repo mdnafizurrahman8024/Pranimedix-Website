@@ -36,7 +36,7 @@ $('lang').onclick = () => {
 }
 
 let label = null // the open post's type in both languages
-let session = null, posts = [], tab = 'activity', view = 'login', open = null, picked = null, removed = false, dirty = false
+let session = null, posts = [], reviews = [], tab = 'activity', view = 'login', open = null, picked = null, removed = false, dirty = false
 const show = (id) => { view = id; for (const s of ['login', 'list', 'edit']) $(s).hidden = s !== id; $('out').hidden = id === 'login' }
 let said = null // the message on screen, as [Bangla, English, is it a problem]
 const say = (text, english, bad) => {
@@ -72,7 +72,7 @@ async function call(path, { method = 'GET', body, headers } = {}) {
 }
 async function signOut() {
   if (session) await fetch(`${DB}/auth/v1/logout?scope=local`, { method: 'POST', headers: { apikey: KEY, authorization: `Bearer ${session.token}` } }).catch(() => {})
-  keep(null); posts = []; dirty = false; show('login')
+  keep(null); posts = []; reviews = []; dirty = false; show('login')
 }
 $('out').onclick = () => { if (leave()) signOut().then(() => say('সাইন আউট হয়েছে।', 'You are signed out.')) }
 const failed = (e, what, english) => {
@@ -83,10 +83,52 @@ const failed = (e, what, english) => {
 // ---- List ----
 async function load() {
   posts = await call('/rest/v1/site_posts?select=*&order=event_date.desc,created_at.desc&limit=500')
+  await loadReviews().catch((e) => { if (e.message === 'signed-out') throw e; reviews = []; console.warn('comments', e) })
   list()
+}
+
+// ---- Visitors' comments: waiting ones first ----
+const WHY = { words: ['গালি থাকতে পারে', 'may contain abuse'], contact: ['লিংক, ইমেইল বা ফোন নম্বর আছে', 'has a link, email or phone number'], advert: ['বিজ্ঞাপন মনে হচ্ছে', 'looks like an advert'], repeat: ['একই লেখা আগেও এসেছে', 'the same text came before'], nonsense: ['অর্থহীন লেখা', 'meaningless text'] }
+const WHO = { farmer: ['খামারি', 'Farmer'], vet: ['ভেটেরিনারিয়ান', 'Veterinarian'], student: ['শিক্ষার্থী', 'Student'] }
+const STATE = { shown: ['সাইটে আছে', 'On the site'], held: ['আপনার অপেক্ষায়', 'Waiting for you'], hidden: ['সরানো', 'Taken down'] }
+async function loadReviews() {
+  reviews = await call('/rest/v1/site_reviews?select=id,name,who,rating,comment,status,held_for,created_at&order=created_at.desc&limit=500')
+  reviews.sort((a, b) => (b.status === 'held') - (a.status === 'held'))
+}
+async function decide(r, status, button) {
+  if (!status && !confirm(T('মন্তব্যটি একেবারে মুছে যাবে, ফেরত আনা যাবে না। মুছবেন?', 'This comment will be deleted for good and cannot be brought back. Delete it?'))) return
+  for (const b of button.parentNode.children) b.disabled = true
+  try {
+    const done = await call(`/rest/v1/site_reviews?id=eq.${r.id}&select=id`, { method: status ? 'PATCH' : 'DELETE', ...(status && { body: { status } }), headers: { prefer: 'return=representation' } })
+    if (!done?.length) throw new Error('nothing changed')
+    await loadReviews(); list()
+    if (!status) say('মুছে ফেলা হয়েছে।', 'Deleted.'); else if (status === 'shown') say('মন্তব্যটি এখন সাইটে দেখা যাচ্ছে।', 'The comment is on the site now.'); else say('মন্তব্যটি সাইট থেকে সরানো হয়েছে।', 'The comment has been taken off the site.')
+  } catch (e) { failed(e, 'বদলানো যায়নি।', 'Not changed.'); for (const b of button.parentNode.children) b.disabled = false }
+}
+function reviewRow(r) {
+  const li = document.createElement('li'); li.className = 'rev'
+  const part = (tag, cls, text, to = li) => { const n = document.createElement(tag); n.className = cls; n.textContent = text; to.append(n); return n }
+  const day = new Intl.DateTimeFormat(T('bn-BD', 'en-GB'), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka' }).format(new Date(r.created_at))
+  part('p', 'd', [day, r.rating && T(`রেটিং ${r.rating.toLocaleString('bn-BD')}/৫`, `Rating ${r.rating}/5`), r.name || T('নাম দেননি', 'No name'), WHO[r.who] && T(...WHO[r.who])].filter(Boolean).join(' · '))
+  part('p', 'txt', r.comment || T('শুধু রেটিং দিয়েছেন', 'Rating only'))
+  part('p', r.status === 'held' ? 's draft' : 's', T(...STATE[r.status]) + (r.status !== 'shown' && WHY[r.held_for] ? `: ${T(...WHY[r.held_for])}` : ''))
+  const acts = part('div', 'acts', '')
+  const button = (cls, text, status) => { const b = part('button', cls, text, acts); b.type = 'button'; b.onclick = () => decide(r, status, b) }
+  if (r.status !== 'shown') button('btn', T('সাইটে দেখান', 'Show on the site'), 'shown')
+  if (r.status !== 'hidden') button('btn alt', T('সাইট থেকে সরান', 'Keep off the site'), 'hidden')
+  button('btn alt danger', T('মুছে ফেলুন', 'Delete'), '')
+  return li
 }
 function list() {
   for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed', b.dataset.tab === tab)
+  const waiting = reviews.filter((r) => r.status === 'held').length
+  $('waiting').textContent = waiting.toLocaleString(T('bn-BD', 'en-GB')); $('waiting').hidden = !waiting
+  $('add').hidden = tab === 'review'; $('rule').hidden = tab !== 'review'
+  if (tab === 'review') {
+    $('posts').replaceChildren(...reviews.map(reviewRow))
+    if (!reviews.length) { const li = document.createElement('li'); li.className = 'note'; li.textContent = T('এখনো কোনো মতামত আসেনি।', 'No feedback yet.'); $('posts').append(li) }
+    return show('list')
+  }
   const rows = posts.filter((p) => p.section === tab)
   $('posts').replaceChildren(...rows.map((p) => {
     const li = document.createElement('li'), b = document.createElement('button'), v = readPost(p, bn)
@@ -97,7 +139,7 @@ function list() {
   if (!rows.length) { const li = document.createElement('li'); li.className = 'note'; li.textContent = T('এখানে এখনো কিছু লেখা হয়নি।', 'Nothing has been written here yet.'); $('posts').append(li) }
   show('list')
 }
-for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { tab = b.dataset.tab; say(); list() }
+for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { tab = b.dataset.tab; box.set('tab', ''); say(); list() }
 
 // ---- Editor ----
 const section = () => document.querySelector('[name=section]:checked').value
@@ -179,6 +221,9 @@ $('del').onclick = async () => {
 // ---- Start ----
 speak()
 async function start() {
+  // The link in the email opens the comments, also after signing in.
+  if (location.hash === '#reviews') box.set('tab', 'review')
+  if (box.get('tab')) tab = box.get('tab')
   const q = new URLSearchParams(location.search), code = q.get('code'), error = q.get('error')
   if (code || error) history.replaceState(null, '', '/admin/')
   try {

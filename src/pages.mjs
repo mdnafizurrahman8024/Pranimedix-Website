@@ -133,6 +133,12 @@ export function pages(lang) {
     <a class="more" href="${u('/safety/')}">${T('পুরো প্রক্রিয়াটি দেখুন', 'See the whole process')}${arrow}</a></div>
 </div></section>
 
+<section id="voices" hidden>
+  <div class="wrap voices-head"><div><h2>${T('আপনারা যা বলছেন', 'What people say')}</h2><p class="total"></p></div>
+    <div class="acts"><button type="button" class="btn alt pause" hidden>${T('থামান', 'Pause')}</button><a class="btn" href="${u('/reviews/')}">${T('মতামত দিন', 'Give feedback')}</a></div></div>
+  <div class="strip"><ul class="voices"><li class="note">${T('এখনো কেউ মন্তব্য লেখেননি। প্রথমটি আপনার হোক।', 'No comments yet. Yours can be the first.')}</li></ul></div>
+</section>
+
 <section class="wrap split person">
   <img src="/img/team-nafizur.webp" width="947" height="922" alt="Md. Nafizur Rahman" loading="lazy">
   <div>
@@ -328,6 +334,32 @@ ${film}
 <section class="wrap flush"><div class="qa">${QA.map(([q, a]) => `<details><summary><h2>${q}</h2><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><p>${a}</p></details>`).join('')}</div>
   <p class="lead after">${T(`উত্তর না পেলে লিখুন: ${mail(T('প্রশ্ন', 'Question'))}`, `Not here? Write to ${mail('Question')}`)}</p></section>` }
 
+  // ---- Feedback ---------------------------------------------------------------------------------
+  const reviews = {
+    path: '/reviews/', title: T('মতামত ও রেটিং | PraniMedix', 'Feedback and ratings | PraniMedix'),
+    desc: T('PraniMedix কেমন লাগল জানান। রেটিং দিন, মন্তব্য বা পরামর্শ লিখুন, অন্যরা কী বলছেন পড়ুন।', 'Tell us what you think of PraniMedix. Leave a rating, a comment or a suggestion, and read what others say.'),
+    body: `
+<div id="reviews">
+<section class="wrap split feedback">
+  <div><h1>${T('কেমন লাগল, জানান', 'Tell us what you think')}</h1>
+    <p class="lead">${T('ভালো লাগা, সমস্যা, পরামর্শ, যা খুশি লিখুন। শুধু রেটিং বা শুধু মন্তব্য দিলেও চলবে। অ্যাকাউন্ট লাগে না।', 'What you liked, what went wrong, what you would like to see. A rating alone or a comment alone is fine. No account needed.')}</p>
+    <p class="note">${T('আপনার নাম ও মন্তব্য সবাই দেখতে পাবেন, তাই ফোন নম্বর বা ঠিকানা লিখবেন না। গালি, বিজ্ঞাপন ও অপ্রাসঙ্গিক লেখা সরিয়ে দেওয়া হয়। সমালোচনা করতে পারেন, সেটা সরানো হয় না।', 'Your name and comment are public, so leave out phone numbers and addresses. Abuse, adverts and unrelated text are removed. Criticism is welcome and stays.')}</p></div>
+  <form id="review-form" class="sheet" novalidate>
+    <fieldset><legend>${T('রেটিং', 'Rating')}</legend><div class="stars">${[1, 2, 3, 4, 5].map((n) => `<label><input type="radio" name="rating" value="${n}"><span class="sr">${T(['১ তারা', '২ তারা', '৩ তারা', '৪ তারা', '৫ তারা'][n - 1], `${n} ${n === 1 ? 'star' : 'stars'}`)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg></label>`).join('')}</div><button type="button" class="clear" hidden>${T('রেটিং বাদ দিন', 'Remove rating')}</button></fieldset>
+    <div><label for="r-comment">${T('মন্তব্য বা পরামর্শ', 'Comment or suggestion')}</label><textarea id="r-comment" name="comment" rows="4" maxlength="1000"></textarea><p class="left" aria-live="polite"></p></div>
+    <div class="pair"><div><label for="r-name">${T('নাম (না দিলেও চলবে)', 'Name (optional)')}</label><input id="r-name" name="name" maxlength="60" autocomplete="name"></div>
+      <div><label for="r-who">${T('আপনি কে (না দিলেও চলবে)', 'You are (optional)')}</label><select id="r-who" name="who"><option value="">${T('বেছে নিন', 'Choose')}</option><option value="farmer">${T('খামারি বা প্রাণীর মালিক', 'Farmer or animal owner')}</option><option value="vet">${T('ভেটেরিনারিয়ান', 'Veterinarian')}</option><option value="student">${T('শিক্ষার্থী', 'Student')}</option><option value="other">${T('অন্য কেউ', 'Someone else')}</option></select></div></div>
+    <div class="sr" aria-hidden="true"><label for="r-website">Website</label><input id="r-website" name="website" tabindex="-1" autocomplete="off"></div>
+    <button type="submit" class="btn">${T('পাঠান', 'Send')}</button>
+    <p class="say" role="status" hidden></p>
+    <noscript><p>${T(`লিখতে JavaScript চালু থাকতে হবে। ইমেইলও করতে পারেন: ${mail('মতামত')}`, `Writing here needs JavaScript. You can also email ${mail('Feedback')}`)}</p></noscript>
+  </form>
+</section>
+<section class="wrap"><h2>${T('সবাই যা লিখেছেন', 'What others wrote')}</h2><p class="total"></p>
+  <ul class="voices" aria-busy="true"><li class="note">${T('আনা হচ্ছে…', 'Loading…')}</li></ul>
+  <button type="button" class="btn alt further" hidden>${T('আরও দেখুন', 'Show more')}</button></section>
+</div>` }
+
   // ---- About ------------------------------------------------------------------------------------
   const F = cfg.founder
   const mate = (img, n, role) => `<li>${img ? `<img src="/img/team-${img}.webp" width="720" height="700" alt="${n}" loading="lazy">` : `<span class="ini" aria-hidden="true">${n.split(' ').map((w) => w[0]).slice(0, 2).join('')}</span>`}<div><h3 lang="en">${n}</h3><p>${role}</p></div></li>`
@@ -371,6 +403,7 @@ ${parts.map(([h, b]) => `<h2>${h}</h2>${Array.isArray(b) ? `<ul>${b.map((x) => `
       T('<b>স্বাস্থ্য যাচাই:</b> আপনার লেখা লক্ষণ, দেওয়া ছবি বা শব্দ, প্রেসক্রিপশনের ছবি এবং তার ফলাফল।', '<b>Health checks:</b> the signs you write, photos or sounds you add, prescription images and the results.'),
       T('<b>অবস্থান:</b> অনুমতি দিলে, আবহাওয়া, কাছের হাসপাতাল ও প্রাদুর্ভাবের ম্যাপের জন্য।', '<b>Location:</b> if you allow it, for weather, nearby hospitals and the outbreak map.'),
       T('<b>পেমেন্ট:</b> ভেটের ফি দিলে প্রেরকের নম্বর ও TrxID। পিন, OTP বা কার্ডের তথ্য আমরা কখনো চাই না।', '<b>Payment:</b> if you pay a vet’s fee, the sender’s number and TrxID. We never ask for a PIN, OTP or card details.')]],
+    [T('মতামত ও রেটিং', 'Feedback and ratings'), T(`এই সাইটের <a href="${u('/reviews/')}">মতামতের পেজে</a> যে নাম, পরিচয়, রেটিং ও মন্তব্য দেন, তা সবাই দেখতে পান। একই জায়গা থেকে বারবার লেখা ঠেকাতে ইন্টারনেট ঠিকানার (IP) একটি সাংকেতিক রূপ দুই দিন থাকে, আসল ঠিকানা রাখা হয় না। নতুন মন্তব্যের একটি কপি আমাদের ইমেইলে আসে, পাঠায় Zun Synthesis Academy-র সার্ভার। নিজের মন্তব্য মুছতে চাইলে আমাদের লিখুন।`, `The name, role, rating and comment you leave on this site’s <a href="${u('/reviews/')}">feedback page</a> are public. To stop repeated posting we keep a scrambled form of the internet address (IP) for two days, never the address itself. A copy of each new comment is emailed to us through the Zun Synthesis Academy server. Write to us if you want your comment deleted.`)],
     [T('ফোনের অনুমতি', 'Phone permissions'), T('ক্যামেরা ও ছবি (লক্ষণ বা প্রেসক্রিপশনের জন্য), মাইক্রোফোন (শব্দ রেকর্ড ও ভিডিও পরামর্শের জন্য), অবস্থান এবং নোটিফিকেশন। সেই কাজের সময়ই অনুমতি চাওয়া হয়, না দিলেও অ্যাপের বাকি অংশ চলে।', 'Camera and photos (for signs or prescriptions), microphone (for sound recordings and video consultations), location and notifications. Each is asked for when that task needs it, and the rest of the app works without it.')],
     [T('তথ্য কেন ব্যবহার করি', 'Why we use it'), [
       T('রোগ যাচাই, উইথড্রয়াল সময়, টিকা ও পরামর্শের সেবা দিতে', 'To provide disease checks, withdrawal times, vaccines and consultations'),
@@ -413,6 +446,6 @@ ${parts.map(([h, b]) => `<h2>${h}</h2>${Array.isArray(b) ? `<ul>${b.map((x) => `
   ])
   const missing = { path: '/404.html', title: T('পেজটি পাওয়া যায়নি | PraniMedix', 'Page not found | PraniMedix'), desc: '', hidden: true,
     body: `<section class="wrap top"><h1>${T('পেজটি পাওয়া যায়নি', 'Page not found')}</h1><p class="lead">${T('ঠিকানাটি হয়তো বদলেছে।', 'The address may have changed.')}</p><div class="acts"><a class="btn" href="${u('/')}">${T('হোমে যান', 'Go to the home page')}</a></div></section>` }
-  return [home, poultry, ...planned, learn, activities, updates, safety, faq, join, about, privacy, terms, del, missing]
+  return [home, poultry, ...planned, learn, activities, updates, safety, faq, join, reviews, about, privacy, terms, del, missing]
 }
 export { APPS, name }

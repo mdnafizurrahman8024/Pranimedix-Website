@@ -16,6 +16,7 @@
 * { box-sizing: border-box; margin: 0; }
 html { scroll-behavior: smooth; scroll-padding-top: 80px; -webkit-text-size-adjust: 100%; }
 body { background: var(--bg); color: var(--ink); font: 400 17px/1.65 'Anek Bangla', 'Noto Sans Bengali', 'Nirmala UI', system-ui, sans-serif; overflow-wrap: break-word; }
+[hidden] { display: none !important; }
 img { display: block; max-width: 100%; height: auto; }
 a { color: inherit; text-underline-offset: 4px; text-decoration-color: var(--line-2); transition: color var(--ease), text-decoration-color var(--ease); }
 a:hover { text-decoration-color: currentColor; }
@@ -136,6 +137,25 @@ time { color: var(--ink-3); font-size: 15px; }
 .big { font-size: clamp(22px, 3vw, 32px); font-weight: 500; margin-bottom: 16px; } #contact { align-items: start; }
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; width: fit-content; padding: 4px; margin-bottom: 40px; border-radius: 14px; background: var(--raise); } .tabs a { display: flex; align-items: center; min-height: 44px; padding: 4px 16px; border-radius: 10px; } .tabs a[aria-current] { background: var(--card); font-weight: 500; }
 .legal { padding: 56px 0 104px; max-width: 760px; } .legal h1 { font-size: clamp(34px, 4vw, 48px); } .legal .note { margin: 12px 0 24px; } .legal h2 { font-size: 24px; margin: 40px 0 12px; } .legal li { position: relative; padding: 5px 0 5px 20px; } .legal li::before { content: ''; position: absolute; left: 0; top: 17px; width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); } .legal b { font-weight: 600; } .legal p:not(.lead, .note), .legal li { color: var(--ink-2); } .legal a, .legal b { color: var(--ink); }
+
+/* Feedback: the form, and cards that drift slowly on the home page */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+main .feedback { padding: 88px 0 40px; align-items: start; } #reviews > section + section { padding: 40px 0 104px; } .feedback > div > p { margin-top: 20px; } .feedback h1 { font-size: clamp(34px, 4.4vw, 56px); }
+.sheet { position: relative; display: grid; gap: 20px; padding: 28px; border-radius: 16px; background: var(--card); border: 1px solid var(--line-2); } .sheet fieldset { min-width: 0; padding: 0; border: 0; } .sheet label, .sheet legend { display: block; padding: 0; margin-bottom: 6px; font-weight: 500; }
+.sheet input:not([type=radio]), .sheet textarea, .sheet select { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--ink-3); border-radius: var(--r); background: var(--bg); color: var(--ink); font: inherit; } .sheet textarea { display: block; resize: vertical; } .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 16px; } .left:not(:empty) { margin-top: 4px; font-size: 15px; color: var(--ink-3); }
+.stars { display: flex; margin-left: -8px; } .sheet .stars label { position: relative; margin: 0; padding: 8px; border-radius: 8px; cursor: pointer; } .stars input { position: absolute; opacity: 0; } .stars svg { display: block; width: 32px; height: 32px; fill: none; stroke: var(--ink-3); stroke-width: 1.5; stroke-linejoin: round; transition: fill var(--ease), stroke var(--ease); }
+.stars label:has(input:checked) svg, .stars label:has(~ label input:checked) svg, .stars label:hover svg, .stars label:has(~ label:hover) svg { fill: var(--accent); stroke: var(--accent); } .stars label:has(:focus-visible) { outline: 2px solid var(--accent); }
+.clear { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; } .sheet .btn, .further, .voices-head button { border: 0; font: inherit; font-weight: 500; cursor: pointer; } .sheet .btn { justify-self: start; padding-inline: 32px; } .sheet .btn:disabled { opacity: .55; }
+.sheet .say { padding: 12px 16px; border-radius: var(--r); background: var(--raise); } .sheet .say.bad { box-shadow: inset 3px 0 0 var(--accent); }
+.rated { display: inline-flex; gap: 2px; } .rated svg { width: 18px; height: 18px; fill: var(--accent); } .rated .off { fill: var(--line-2); }
+.total { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--ink-2); } .total:not(:empty) { margin-top: 12px; }
+.voices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; align-items: start; margin-top: 32px; } .voices .note { grid-column: 1 / -1; } .further { margin-top: 32px; }
+.voice { display: flex; flex-direction: column; gap: 12px; padding: 24px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); } .voice blockquote { margin: 0; white-space: pre-line; } .by { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: baseline; margin-top: auto; padding-top: 4px; font-size: 16px; color: var(--ink-2); } .by b { font-weight: 500; color: var(--ink); }
+.voices-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 20px 32px; } .voices-head .acts { margin: 0; } .strip { width: min(1160px, 100% - 48px); margin-inline: auto; }
+.moving .strip { width: 100%; overflow: hidden; } .moving .voices { display: flex; align-items: stretch; gap: 0; width: max-content; animation: drift var(--time, 60s) linear infinite; } .moving .voice { flex: none; width: min(340px, 80vw); margin-right: 16px; } .moving blockquote { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
+.moving .strip:hover .voices, .moving.still .voices { animation-play-state: paused; } @keyframes drift { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .moving .strip { overflow-x: auto; } .moving .voices { animation: none; } .moving [aria-hidden=true].voice, .pause { display: none; } }
+@media (max-width: 600px) { main .feedback { padding: 48px 0 24px; } .sheet { padding: 20px; } .pair { grid-template-columns: minmax(0, 1fr); } .strip { width: calc(100% - 40px); } }
 
 /* The film, and a window for it and for enlarged screens */
 .film { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 32px 64px; align-items: center; scroll-margin-top: 64px; } .film .note { margin-top: 20px; }
