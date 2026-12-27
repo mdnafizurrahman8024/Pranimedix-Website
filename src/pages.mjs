@@ -135,7 +135,7 @@ export function pages(lang) {
 
 <section id="voices" hidden>
   <div class="wrap voices-head"><div><h2>${T('আপনারা যা বলছেন', 'What people say')}</h2><p class="total"></p></div>
-    <div class="acts"><button type="button" class="btn alt pause" hidden>${T('থামান', 'Pause')}</button><a class="btn" href="${u('/reviews/')}" data-own="${T('আপনার মতামত বদলান', 'Edit your feedback')}">${T('মতামত দিন', 'Give feedback')}</a></div></div>
+    <div class="acts"><button type="button" class="btn alt pause" hidden>${T('থামান', 'Pause')}</button><a class="btn alt every" href="${u('/reviews/')}#all" hidden>${T('সব দেখুন', 'See all')}</a><a class="btn" href="${u('/reviews/')}" data-own="${T('আপনার মতামত বদলান', 'Edit your feedback')}">${T('মতামত দিন', 'Give feedback')}</a></div></div>
   <div class="strip"><ul class="voices"><li class="note">${T('এখনো কেউ মন্তব্য লেখেননি। প্রথমটি আপনার হোক।', 'No comments yet. Yours can be the first.')}</li></ul></div>
 </section>
 
@@ -360,7 +360,7 @@ ${film}
     <noscript><p>${T(`লিখতে JavaScript চালু থাকতে হবে। ইমেইলও করতে পারেন: ${mail('মতামত')}`, `Writing here needs JavaScript. You can also email ${mail('Feedback')}`)}</p></noscript>
   </form>
 </section>
-<section class="wrap"><h2>${T('সবাই যা লিখেছেন', 'What others wrote')}</h2>
+<section class="wrap" id="all"><h2>${T('সবাই যা লিখেছেন', 'What others wrote')}</h2>
   <ul class="voices" aria-busy="true"><li class="note">${T('আনা হচ্ছে…', 'Loading…')}</li></ul>
   <button type="button" class="btn alt further" hidden>${T('আরও দেখুন', 'Show more')}</button></section>
 </div>` }

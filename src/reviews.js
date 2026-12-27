@@ -32,11 +32,17 @@ function placeName(list, r) {
 // ---- Pictures: each one is fetched when its card comes near the screen ----
 const pictures = new Map()
 const picture = (id) => { if (!pictures.has(id)) pictures.set(id, api(`site_review_photos?select=data&review_id=eq.${id}`).then((x) => x[0]?.data || '')); return pictures.get(id) }
-const fetchInto = (b) => picture(b.dataset.photo).then((data) => { if (!data) return b.remove(); b.dataset.zoom = data; b.firstChild.src = data }).catch(() => b.remove())
+const fetchInto = (b) => picture(b.dataset.photo).then((data) => { if (!data) throw new Error('no picture'); b.dataset.zoom = data; b.firstChild.src = data }).catch(() => b.replaceWith(face(b.dataset.name)))
 const near = new IntersectionObserver((seen) => {
   for (const s of seen) if (s.isIntersecting) { near.unobserve(s.target); for (const b of s.target.matches('[data-photo]') ? [s.target] : s.target.querySelectorAll('[data-photo]')) fetchInto(b) }
 }, { rootMargin: '300px' })
-const watch = (box) => { for (const b of box.querySelectorAll('[data-photo]:not([data-zoom])')) near.observe(b) }
+const watch = (box) => {
+  for (const b of box.querySelectorAll('[data-photo]:not([data-zoom])')) near.observe(b)
+  for (const q of box.querySelectorAll('blockquote')) if (q.scrollHeight > q.clientHeight + 2 && !q.nextElementSibling?.matches('.whole')) { // a long comment opens on request
+    const b = el('button', 'whole', T('পুরোটা পড়ুন', 'Read it all')); b.type = 'button'; b.setAttribute('aria-expanded', 'false'); q.after(b)
+    b.onclick = () => { const on = q.closest('.voice').classList.toggle('open'); b.setAttribute('aria-expanded', String(on)); b.textContent = on ? T('ছোট করুন', 'Show less') : T('পুরোটা পড়ুন', 'Read it all') }
+  }
+}
 const hasPhoto = (r) => (Array.isArray(r.photo) ? r.photo.length > 0 : !!r.photo)
 
 // ---- Languages: a comment stays as it was written; a translation is shown only when a reader asks ----
@@ -90,14 +96,14 @@ document.addEventListener('click', async (e) => {
   }
 })
 
-// ---- A round sign with the first letters of the name, as on the academy's site; titles such as Md and Dr are left out ----
+// ---- Without a picture, the first letter of the name stands in its place; titles such as Md and Dr are left out ----
 const TITLES = /^(md|mohd|mohammad|muhammad|mst|mosammat|dr|prof|engr|mr|mrs|ms|মো|মোঃ|মোহাম্মদ|মুহাম্মদ|মোছা|মোছাঃ|মোসাঃ|ডা|ডাঃ|ড|ডঃ)[.:।]?$/i
 const PERSON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.6-4 3.4-6 7-6s6.4 2 7 6"/></svg>'
 function face(name) {
   const n = el('span', 'face'), all = name.trim().split(/\s+/).filter(Boolean), words = all.filter((w) => !TITLES.test(w)), use = words.length ? words : all
   const first = (w) => new Intl.Segmenter('bn').segment(w)[Symbol.iterator]().next().value.segment
   n.setAttribute('aria-hidden', 'true')
-  if (use.length) n.textContent = (first(use[0]) + (use.length > 1 ? first(use.at(-1)) : '')).toUpperCase(); else n.innerHTML = PERSON
+  if (use.length) n.textContent = first(use[0]).toUpperCase(); else n.innerHTML = PERSON
   return n
 }
 
@@ -117,9 +123,9 @@ function card(r, list) {
   const li = el('li', 'voice'), foot = el('p'), time = el('time', '', new Intl.DateTimeFormat(bn ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Dhaka' }).format(new Date(r.created_at)))
   time.dateTime = r.created_at.slice(0, 10)
   if (hasPhoto(r)) {
-    const b = el('button', 'pic'); b.type = 'button'; b.dataset.photo = r.id
+    const b = el('button', 'pic'); b.type = 'button'; b.dataset.photo = r.id; b.dataset.name = r.name
     b.setAttribute('aria-label', T('ছবি বড় করে দেখুন', 'Enlarge the picture')); b.append(Object.assign(new Image(), { alt: '' })); li.append(b)
-  }
+  } else li.append(face(r.name))
   const body = el('div', 'words'), text = el('blockquote', '', r.comment), place = placeName(list, r)
   if (r.rating) body.append(stars(r.rating))
   text.lang = languageOf(r.comment) === 'en' ? 'en' : 'bn'
@@ -128,8 +134,7 @@ function card(r, list) {
   if (place) foot.append(el('span', '', place))
   foot.append(time); if (r.comment) body.append(text, languageBar(r))
   if (isOwn(r)) { const a = el('a', '', T('বদলান বা মুছুন', 'Edit or delete')); a.href = T('', '/en') + '/reviews/#review-form'; foot.append(el('span', 'yours', T('আপনার মতামত', 'Your feedback')), a) }
-  const by = el('div', 'by'); by.append(face(r.name), foot)
-  body.append(by); li.append(body)
+  foot.className = 'by'; body.append(foot); li.append(body)
   return li
 }
 
@@ -156,20 +161,44 @@ function total(box, s) {
 }
 
 // ---- Home: four or more cards move slowly by themselves; fewer stand still ----
+/** Three or more cards drift by themselves. A finger stops them and can push them along; they go on 8 seconds after it lets go. */
+function drift(section, track, pause) {
+  const strip = track.parentElement, own = [...track.children], calm = matchMedia('(prefers-reduced-motion: reduce)')
+  section.classList.add('moving'); pause.hidden = false
+  const sets = Math.max(1, Math.ceil(screen.width / track.offsetWidth)), time = own.length * 9 * sets // few cards are repeated until they fill a wide screen
+  for (let i = 1; i < sets * 2; i++) for (const li of own) { const twin = li.cloneNode(true); twin.setAttribute('aria-hidden', 'true'); for (const b of twin.querySelectorAll('button, a')) b.tabIndex = -1; track.append(twin) }
+  track.style.setProperty('--time', `${time}s`)
+  let timer, firm = false // firm: stopped on purpose, so only the button starts it again
+  const still = () => section.classList.contains('still')
+  const stop = (on) => {
+    clearTimeout(timer); firm ||= on
+    if (calm.matches || still()) return
+    const x = -new DOMMatrixReadOnly(getComputedStyle(track).transform).m41
+    section.classList.add('still'); strip.scrollLeft = x; pause.textContent = T('আবার চালান', 'Move again')
+  }
+  const run = () => {
+    clearTimeout(timer); firm = false; const half = track.offsetWidth / 2
+    track.style.animationDelay = `${-(strip.scrollLeft % half) / half * time}s`
+    section.classList.remove('still'); strip.scrollLeft = 0; pause.textContent = T('থামান', 'Pause')
+  }
+  const later = () => { if (still() && !firm) { clearTimeout(timer); timer = setTimeout(run, 8000) } }
+  pause.onclick = () => (still() ? run() : stop(true))
+  document.addEventListener('hold', () => stop(true))
+  strip.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') stop(false) })
+  strip.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { stop(false); later() } }, { passive: true })
+  strip.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) stop(true) })
+  for (const name of ['touchend', 'touchcancel', 'scroll']) strip.addEventListener(name, later, { passive: true })
+}
+
 async function home(section) {
   const track = section.querySelector('.voices'), pause = section.querySelector('.pause')
   try {
     const { cards, sum, list } = await load(40), rows = cards.slice(0, 12)
     total(section.querySelector('.total'), sum)
     if (rows.length) track.replaceChildren(...rows.map((r) => card(r, list)))
-    if (rows.length >= 4) {
-      for (const li of [...track.children]) { const twin = li.cloneNode(true); twin.setAttribute('aria-hidden', 'true'); for (const b of twin.querySelectorAll('button, a')) b.tabIndex = -1; track.append(twin) }
-      track.style.setProperty('--time', `${rows.length * 9}s`)
-      section.classList.add('moving'); pause.hidden = false
-      const hold = (still) => { section.classList.toggle('still', still); pause.textContent = still ? T('আবার চালান', 'Move again') : T('থামান', 'Pause') }
-      pause.onclick = () => hold(!section.classList.contains('still')); document.addEventListener('hold', () => hold(true))
-    }
-    section.hidden = false; near.observe(section) // the moving cards get their pictures together
+    section.hidden = false; section.querySelector('.every').hidden = rows.length < 3
+    if (rows.length > 2) drift(section, track, pause); else watch(track)
+    near.observe(section) // the moving cards get their pictures together
   } catch { /* without the database the section stays away */ }
 }
 
