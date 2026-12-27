@@ -88,12 +88,14 @@ async function load() {
 }
 
 // ---- Visitors' comments: waiting ones first ----
-const WHY = { words: ['গালি থাকতে পারে', 'may contain abuse'], contact: ['লিংক, ইমেইল বা ফোন নম্বর আছে', 'has a link, email or phone number'], advert: ['বিজ্ঞাপন মনে হচ্ছে', 'looks like an advert'], repeat: ['একই লেখা আগেও এসেছে', 'the same text came before'], nonsense: ['অর্থহীন লেখা', 'meaningless text'] }
+const WHY = { edited: ['আপনি সরানোর পর লেখক বদলেছেন', 'changed by its writer after you took it down'], words: ['গালি থাকতে পারে', 'may contain abuse'], contact: ['লিংক, ইমেইল বা ফোন নম্বর আছে', 'has a link, email or phone number'], advert: ['বিজ্ঞাপন মনে হচ্ছে', 'looks like an advert'], repeat: ['একই লেখা আগেও এসেছে', 'the same text came before'], nonsense: ['অর্থহীন লেখা', 'meaningless text'] }
 const WHO = { farmer: ['খামারি', 'Farmer'], vet: ['ভেটেরিনারিয়ান', 'Veterinarian'], student: ['শিক্ষার্থী', 'Student'] }
 const STATE = { shown: ['সাইটে আছে', 'On the site'], held: ['আপনার অপেক্ষায়', 'Waiting for you'], hidden: ['সরানো', 'Taken down'] }
+const waits = (r) => r.status === 'held'
 async function loadReviews() {
-  reviews = await call('/rest/v1/site_reviews?select=id,name,who,rating,comment,status,held_for,created_at&order=created_at.desc&limit=500')
-  reviews.sort((a, b) => (b.status === 'held') - (a.status === 'held'))
+  reviews = await call('/rest/v1/site_reviews?select=id,name,who,rating,comment,district,upazila,status,held_for,created_at,photo:site_review_photos(review_id)&order=created_at.desc&limit=500')
+  for (const r of reviews) r.photo = [r.photo].flat()[0] || null
+  reviews.sort((a, b) => waits(b) - waits(a))
 }
 async function decide(r, status, button) {
   if (!status && !confirm(T('মন্তব্যটি একেবারে মুছে যাবে, ফেরত আনা যাবে না। মুছবেন?', 'This comment will be deleted for good and cannot be brought back. Delete it?'))) return
@@ -105,13 +107,29 @@ async function decide(r, status, button) {
     if (!status) say('মুছে ফেলা হয়েছে।', 'Deleted.'); else if (status === 'shown') say('মন্তব্যটি এখন সাইটে দেখা যাচ্ছে।', 'The comment is on the site now.'); else say('মন্তব্যটি সাইট থেকে সরানো হয়েছে।', 'The comment has been taken off the site.')
   } catch (e) { failed(e, 'বদলানো যায়নি।', 'Not changed.'); for (const b of button.parentNode.children) b.disabled = false }
 }
+async function deletePhoto(r, button) {
+  if (!confirm(T('ছবিটি একেবারে মুছে যাবে, মন্তব্য থাকবে। মুছবেন?', 'The picture will be deleted for good; the comment stays. Delete it?'))) return
+  for (const b of button.parentNode.children) b.disabled = true
+  try {
+    const done = await call(`/rest/v1/site_review_photos?review_id=eq.${r.id}&select=review_id`, { method: 'DELETE', headers: { prefer: 'return=representation' } })
+    if (!done?.length) throw new Error('nothing changed')
+    await loadReviews(); list()
+    say('ছবিটি মুছে ফেলা হয়েছে।', 'The picture has been deleted.')
+  } catch (e) { failed(e, 'বদলানো যায়নি।', 'Not changed.'); for (const b of button.parentNode.children) b.disabled = false }
+}
 function reviewRow(r) {
   const li = document.createElement('li'); li.className = 'rev'
   const part = (tag, cls, text, to = li) => { const n = document.createElement(tag); n.className = cls; n.textContent = text; to.append(n); return n }
   const day = new Intl.DateTimeFormat(T('bn-BD', 'en-GB'), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka' }).format(new Date(r.created_at))
-  part('p', 'd', [day, r.rating && T(`রেটিং ${r.rating.toLocaleString('bn-BD')}/৫`, `Rating ${r.rating}/5`), r.name || T('নাম দেননি', 'No name'), WHO[r.who] && T(...WHO[r.who])].filter(Boolean).join(' · '))
+  part('p', 'd', [day, r.rating && T(`রেটিং ${r.rating.toLocaleString('bn-BD')}/৫`, `Rating ${r.rating}/5`), r.name || T('নাম দেননি', 'No name'), WHO[r.who] && T(...WHO[r.who]), [r.upazila, r.district].filter(Boolean).join(', ')].filter(Boolean).join(' · '))
   part('p', 'txt', r.comment || T('শুধু রেটিং দিয়েছেন', 'Rating only'))
   part('p', r.status === 'held' ? 's draft' : 's', T(...STATE[r.status]) + (r.status !== 'shown' && WHY[r.held_for] ? `: ${T(...WHY[r.held_for])}` : ''))
+  if (r.photo) {
+    const row = part('div', 'photo', ''), img = Object.assign(new Image(), { alt: T('মন্তব্যের সঙ্গে দেওয়া ছবি', 'The picture sent with the comment') }), side = part('div', '', '', row)
+    row.prepend(img)
+    call(`/rest/v1/site_review_photos?review_id=eq.${r.id}&select=data`).then((x) => { if (x[0]) img.src = x[0].data }).catch(() => { img.alt = T('ছবিটি আনা যায়নি', 'The picture could not be loaded') })
+    const b = part('button', 'btn alt danger', T('শুধু ছবি মুছুন', 'Delete picture only'), part('div', 'acts', '', side)); b.type = 'button'; b.onclick = () => deletePhoto(r, b)
+  }
   const acts = part('div', 'acts', '')
   const button = (cls, text, status) => { const b = part('button', cls, text, acts); b.type = 'button'; b.onclick = () => decide(r, status, b) }
   if (r.status !== 'shown') button('btn', T('সাইটে দেখান', 'Show on the site'), 'shown')
@@ -121,7 +139,7 @@ function reviewRow(r) {
 }
 function list() {
   for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed', b.dataset.tab === tab)
-  const waiting = reviews.filter((r) => r.status === 'held').length
+  const waiting = reviews.filter(waits).length
   $('waiting').textContent = waiting.toLocaleString(T('bn-BD', 'en-GB')); $('waiting').hidden = !waiting
   $('add').hidden = tab === 'review'; $('rule').hidden = tab !== 'review'
   if (tab === 'review') {

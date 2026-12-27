@@ -5,7 +5,7 @@ The brand site for PraniMedix and its apps, in Bangla (`/`) and English (`/en/`)
 - `npm run dev` previews it at http://localhost:5190, `npm test` builds it and checks every link, image and language pair
 - Text of every page: `src/pages.mjs` (Bangla and English side by side)
 - News, activities and app updates: written at `/admin/` (Google sign-in, pranimedix@gmail.com only) and read live by `src/posts.js`. The rules live in the database: `202612280002_site_posts.sql` in the PoultryMedix repository
-- Feedback: visitors write at `/reviews/` without an account (`src/reviews.js`), and the home page shows the newest comments. Abuse, links and phone numbers wait in the "মতামত" tab of `/admin/`. Rules, limits and the email alert: `202701020001_site_reviews.sql` in the PoultryMedix repository; the email is sent by the academy's `/api/review-alert`
+- Feedback: visitors write at `/reviews/` without an account (`src/reviews.js`), and the home page shows the newest comments. Abuse, links and phone numbers wait in the "মতামত" tab of `/admin/`. A review can have a district and one picture; each browser keeps one review, which its writer can change or delete. Pictures appear at once; take down bad ones in the same tab. Rules, limits and the email alert: `202701020001_site_reviews.sql` and `202701020002_site_review_photo_place_edit.sql` in the PoultryMedix repository; the email is sent by the academy's `/api/review-alert`
 - `src/updates.mjs` holds the first entries, shown while the database answers or if it cannot, and the "What comes next" list
 - Links, email and app addresses: `site.config.mjs`. Fill `poultryWebApp` / `poultryAndroid` when the app is public and the buttons appear
 - Logo changed? `python tools/make_brand_images.py "../LOGO" public/img`

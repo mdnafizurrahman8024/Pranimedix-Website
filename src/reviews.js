@@ -1,5 +1,5 @@
 // Visitors' ratings and comments: the moving cards on the home page, and the form and the full list on /reviews/.
-// The database decides what is shown at once and what waits for the admin: 202701020001_site_reviews.sql.
+// The database decides what is shown at once and what waits for the admin: 202701020001 and 202701020002 in the PoultryMedix repository.
 import { DB, KEY } from '/posts.js'
 
 const bn = document.documentElement.lang === 'bn'
@@ -16,15 +16,44 @@ function stars(rating) {
   for (const x of [...s.children].slice(rating)) x.classList.add('off')
   return s
 }
-function card(r) {
+// ---- Places: the list comes only when a card or the form needs it ----
+let places
+const loadPlaces = () => (places ||= import('/places.js').then((m) => m.PLACES).catch(() => { places = null; return [] }))
+const OUTSIDE = ['Outside', 'বাংলাদেশের বাইরে', []]
+const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase()
+const pick = (list, text) => list.find((x) => same(x[0], text) || same(x[1], text))
+const label = (x) => (x[0] === 'Outside' ? T(x[1], 'Outside Bangladesh') : T(x[1], x[0]))
+function placeName(list, r) {
+  const d = pick([...list, OUTSIDE], r.district || ''); if (!d) return ''
+  const u = r.upazila && pick(d[2], r.upazila)
+  return [u && label(u), label(d)].filter(Boolean).join(', ')
+}
+
+// ---- Pictures: each one is fetched when its card comes near the screen ----
+const pictures = new Map()
+const picture = (id) => { if (!pictures.has(id)) pictures.set(id, api(`site_review_photos?select=data&review_id=eq.${id}`).then((x) => x[0]?.data || '')); return pictures.get(id) }
+const fetchInto = (b) => picture(b.dataset.photo).then((data) => { if (!data) return b.remove(); b.dataset.zoom = data; b.firstChild.src = data }).catch(() => b.remove())
+const near = new IntersectionObserver((seen) => {
+  for (const s of seen) if (s.isIntersecting) { near.unobserve(s.target); for (const b of s.target.matches('[data-photo]') ? [s.target] : s.target.querySelectorAll('[data-photo]')) fetchInto(b) }
+}, { rootMargin: '300px' })
+const watch = (box) => { for (const b of box.querySelectorAll('[data-photo]:not([data-zoom])')) near.observe(b) }
+const hasPhoto = (r) => (Array.isArray(r.photo) ? r.photo.length > 0 : !!r.photo)
+
+function card(r, list) {
   const li = el('li', 'voice'), foot = el('p', 'by'), time = el('time', '', new Intl.DateTimeFormat(bn ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Dhaka' }).format(new Date(r.created_at)))
   time.dateTime = r.created_at.slice(0, 10)
-  if (r.rating) li.append(stars(r.rating))
-  const text = el('blockquote', '', r.comment)
+  if (hasPhoto(r)) {
+    const b = el('button', 'pic'); b.type = 'button'; b.dataset.photo = r.id
+    b.setAttribute('aria-label', T('ছবি বড় করে দেখুন', 'Enlarge the picture')); b.append(Object.assign(new Image(), { alt: '' })); li.append(b)
+  }
+  const body = el('div', 'words'), text = el('blockquote', '', r.comment), place = placeName(list, r)
+  if (r.rating) body.append(stars(r.rating))
   if (/[ঀ-৿]/.test(r.comment)) text.lang = 'bn'
   foot.append(el('b', '', r.name || T('একজন দর্শনার্থী', 'A visitor')))
   if (WHO[r.who]) foot.append(el('span', '', WHO[r.who]))
-  foot.append(time); li.append(text, foot)
+  if (place) foot.append(el('span', '', place))
+  foot.append(time); if (r.comment) body.append(text)
+  body.append(foot); li.append(body)
   return li
 }
 
@@ -34,7 +63,13 @@ async function api(path, body) {
   if (!r.ok) throw new Error(out?.message || String(r.status))
   return out
 }
-const COLUMNS = 'select=id,name,who,rating,comment,created_at&status=eq.shown&comment=neq.&order=created_at.desc'
+const COLUMNS = 'select=id,name,who,rating,comment,district,upazila,created_at,photo:site_review_photos(review_id)&status=eq.shown&order=created_at.desc'
+/** Cards need words or a picture; bare ratings are in the total. */
+async function load(limit) {
+  const [rows, sum] = await Promise.all([api(`site_reviews?${COLUMNS}&limit=${limit}`), api('rpc/site_review_summary', {})])
+  const cards = rows.filter((r) => r.comment || hasPhoto(r))
+  return { cards, sum, list: cards.some((r) => r.district) ? await loadPlaces() : [] }
+}
 
 function total(box, s) {
   box.replaceChildren()
@@ -46,58 +81,123 @@ function total(box, s) {
 async function home(section) {
   const track = section.querySelector('.voices'), pause = section.querySelector('.pause')
   try {
-    const [rows, sum] = await Promise.all([api(`site_reviews?${COLUMNS}&limit=12`), api('rpc/site_review_summary', {})])
+    const { cards, sum, list } = await load(40), rows = cards.slice(0, 12)
     total(section.querySelector('.total'), sum)
-    if (rows.length) track.replaceChildren(...rows.map(card))
+    if (rows.length) track.replaceChildren(...rows.map((r) => card(r, list)))
     if (rows.length >= 4) {
-      for (const li of [...track.children]) { const twin = li.cloneNode(true); twin.setAttribute('aria-hidden', 'true'); track.append(twin) }
+      for (const li of [...track.children]) { const twin = li.cloneNode(true); twin.setAttribute('aria-hidden', 'true'); for (const b of twin.querySelectorAll('button')) b.tabIndex = -1; track.append(twin) }
       track.style.setProperty('--time', `${rows.length * 9}s`)
       section.classList.add('moving'); pause.hidden = false
       pause.onclick = () => { const still = section.classList.toggle('still'); pause.textContent = still ? T('আবার চালান', 'Move again') : T('থামান', 'Pause') }
     }
-    section.hidden = false
+    section.hidden = false; near.observe(section) // the moving cards get their pictures together
   } catch { /* without the database the section stays away */ }
 }
 
 // ---- /reviews/ ----
 const STEP = 12
-async function list(page) {
+async function showAll(page) {
   const box = page.querySelector('.voices'), more = page.querySelector('.further')
   try {
-    const [rows, sum] = await Promise.all([api(`site_reviews?${COLUMNS}&limit=300`), api('rpc/site_review_summary', {})])
+    const { cards: rows, sum, list } = await load(400), make = (r) => card(r, list)
     total(page.querySelector('.total'), sum)
-    box.replaceChildren(...rows.slice(0, STEP).map(card))
+    box.replaceChildren(...rows.slice(0, STEP).map(make)); watch(box)
     if (!rows.length) box.append(el('li', 'note', T('এখনো কেউ মন্তব্য লেখেননি। প্রথমটি আপনার হোক।', 'No comments yet. Yours can be the first.')))
     more.hidden = rows.length <= STEP
-    more.onclick = () => { const from = box.children.length; box.append(...rows.slice(from, from + STEP).map(card)); more.hidden = box.children.length >= rows.length; box.children[from].tabIndex = -1; box.children[from].focus({ preventScroll: true }) }
+    more.onclick = () => { const from = box.children.length; box.append(...rows.slice(from, from + STEP).map(make)); watch(box); more.hidden = box.children.length >= rows.length; box.children[from].tabIndex = -1; box.children[from].focus({ preventScroll: true }) }
   } catch { box.replaceChildren(el('li', 'note', T('মন্তব্যগুলো এখন আনা যাচ্ছে না। একটু পরে আবার দেখুন।', 'The comments cannot be loaded right now. Please look again later.'))) }
   box.removeAttribute('aria-busy')
 }
 
-function form(f, page) {
-  const say = f.querySelector('.say'), send = f.querySelector('[type=submit]'), clear = f.querySelector('.clear'), left = f.querySelector('.left'), text = f.elements.comment
-  const chosen = () => Number(f.querySelector('[name=rating]:checked')?.value) || null
-  const tell = (message, bad) => { say.textContent = message; say.classList.toggle('bad', !!bad); say.hidden = false }
+// One review for each browser: a random key stays here, and only this key opens the review for changing.
+const store = { get: () => { try { return localStorage.getItem('pm-review') } catch { return null } }, set: (v) => { try { v ? localStorage.setItem('pm-review', v) : localStorage.removeItem('pm-review') } catch { /* private mode: it can be sent, not changed later */ } } }
+
+/** A small copy, redrawn so that the place and camera details inside the photo are gone. */
+async function shrink(file) {
+  const img = await createImageBitmap(file)
+  for (let side = 1000; side >= 400; side -= 200) {
+    const k = Math.min(1, side / Math.max(img.width, img.height)), c = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(img.width * k)), height: Math.max(1, Math.round(img.height * k)) })
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height)
+    let data = c.toDataURL('image/webp', 0.78)
+    if (!data.startsWith('data:image/webp')) data = c.toDataURL('image/jpeg', 0.78)
+    if (data.length <= 270000) return data
+  }
+  throw new Error('too big')
+}
+
+const ERRORS = {
+  review_too_many: ['আজ এখান থেকে আর পাঠানো বা বদলানো যাচ্ছে না। কাল আবার চেষ্টা করুন।', 'No more can be sent or changed from here today. Please try again tomorrow.'],
+  review_photo_full: ['আজ আর নতুন ছবি নেওয়া যাচ্ছে না। ছবি বাদ দিয়ে পাঠান, অথবা কাল দিন।', 'No more pictures can be taken today. Send it without the picture, or try tomorrow.'],
+  review_place: ['তালিকা থেকে জেলা ও উপজেলা বেছে নিন।', 'Choose the district and upazila from the list.'],
+}
+async function form(f, page) {
+  const q = (s) => f.querySelector(s), say = q('.say'), send = q('[type=submit]'), clear = q('.clear'), left = q('.left'), text = f.elements.comment
+  const district = f.elements.district, upazila = f.elements.upazila, file = f.elements.photo, shot = q('.shot-in'), drop = q('.unpic'), mine = q('.mine'), remove = q('.remove')
+  let photo = null, saved = null, list = [] // photo: null keeps what is there, '' takes it away, anything else is new
+  const chosen = () => Number(q('[name=rating]:checked')?.value) || null
+  const tell = (message, bad) => { say.textContent = message; say.classList.toggle('bad', !!bad); say.hidden = false; say.scrollIntoView({ block: 'nearest' }) }
   const sync = () => { clear.hidden = !chosen(); left.textContent = text.value.length > 800 ? T(`আর ${num(1000 - text.value.length)} অক্ষর লেখা যাবে`, `${1000 - text.value.length} characters left`) : '' }
+  const show = (src) => { shot.hidden = drop.hidden = !src; if (src) shot.src = src; else shot.removeAttribute('src') }
+  const options = (box, rows) => box.replaceChildren(...rows.map((x) => Object.assign(new Option(x[1] === label(x) ? x[0] : x[1]), { value: label(x) })))
+  const found = () => pick([...list, OUTSIDE], district.value) || (same(district.value, label(OUTSIDE)) ? OUTSIDE : null)
+  const areas = () => { const d = found(); options(q('#r-upazilas'), d?.[2] || []); upazila.disabled = !d?.[2].length; if (upazila.disabled) upazila.value = '' }
+  const need = () => loadPlaces().then((l) => { if (list.length || !l.length) return; list = l; options(q('#r-districts'), [...l, OUTSIDE]); areas() })
+
+  /** Shows the review this browser has sent, ready to change; or an empty form. */
+  function fill(r) {
+    saved = r; photo = null; file.value = ''; f.reset()
+    if (r) {
+      f.elements.name.value = r.name; f.elements.who.value = r.who; text.value = r.comment
+      if (r.rating) q(`[name=rating][value="${r.rating}"]`).checked = true
+      const d = pick([...list, OUTSIDE], r.district); district.value = d ? label(d) : ''; areas()
+      const u = d && r.upazila && pick(d[2], r.upazila); upazila.value = u ? label(u) : ''
+      mine.textContent = r.status !== 'shown' ? T('এটি আপনার আগের মতামত। আমরা দেখে নেওয়ার পর সাইটে আসবে।', 'This is your earlier feedback. It appears on the site after we have read it.')
+        : T('এটি আপনার আগের মতামত। এখানেই বদলাতে বা মুছতে পারেন।', 'This is your earlier feedback. You can change or delete it here.')
+    } else areas()
+    show(r?.photo); mine.hidden = remove.hidden = !r
+    send.textContent = r ? T('বদল সেভ করুন', 'Save changes') : T('পাঠান', 'Send'); sync()
+  }
+  const open = async () => { const key = store.get(); await need(); fill(key ? await api('rpc/my_site_review', { p_key: key }) : null) }
+
   f.addEventListener('input', sync)
-  clear.onclick = () => { const first = f.querySelector('[name=rating]'); f.querySelector('[name=rating]:checked').checked = false; sync(); first.focus() }
+  district.addEventListener('focus', need); district.addEventListener('input', () => { upazila.value = ''; areas() })
+  clear.onclick = () => { const first = q('[name=rating]'); q('[name=rating]:checked').checked = false; sync(); first.focus() }
+  file.onchange = async () => {
+    if (!file.files[0]) return
+    try { photo = await shrink(file.files[0]); show(photo); say.hidden = true } catch { file.value = ''; tell(T('এই ছবিটি খোলা যাচ্ছে না। JPG, PNG বা WebP দিন।', 'This picture cannot be opened. Use a JPG, PNG or WebP.'), true) }
+  }
+  drop.onclick = () => { photo = saved?.photo ? '' : null; file.value = ''; show(''); file.focus() }
+  remove.onclick = async () => {
+    if (!confirm(T('আপনার মতামত ও ছবি একেবারে মুছে যাবে। মুছবেন?', 'Your feedback and picture will be deleted for good. Delete them?'))) return
+    remove.disabled = true
+    try { await api('rpc/delete_my_site_review', { p_key: store.get() }); store.set(''); fill(null); tell(T('আপনার মতামত মুছে ফেলা হয়েছে।', 'Your feedback has been deleted.')); await showAll(page) } catch { tell(T('মোছা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।', 'It was not deleted. Check the internet and try again.'), true) } finally { remove.disabled = false }
+  }
   f.onsubmit = async (e) => {
     e.preventDefault()
     const rating = chosen(), comment = text.value.trim()
     if (!rating && !comment) { tell(T('একটি রেটিং দিন, অথবা কিছু লিখুন।', 'Choose a rating or write something.'), true); return text.focus() }
+    await need()
+    const d = found(), u = upazila.value.trim() && pick(d?.[2] || [], upazila.value)
+    if (!d) { tell(T('কোন জেলা থেকে লিখছেন, তালিকা থেকে বেছে নিন।', 'Choose the district you are writing from.'), true); return district.focus() }
+    if (upazila.value.trim() && !u) { tell(T('উপজেলাটি তালিকায় নেই। তালিকা থেকে বেছে নিন, অথবা খালি রাখুন।', 'That upazila is not in the list. Choose one from the list or leave it empty.'), true); return upazila.focus() }
     send.disabled = true
+    const key = store.get() || crypto.randomUUID(), before = saved
+    store.set(key) // kept first: if the answer gets lost, sending again changes the same review
     try {
-      const got = await api('rpc/submit_site_review', { p_name: f.elements.name.value, p_who: f.elements.who.value, p_rating: rating, p_comment: comment, p_website: f.elements.website.value })
-      f.reset(); sync()
-      if (got === 'held') tell(T('ধন্যবাদ, আপনার মতামত পেয়েছি। আমরা একবার দেখে নিয়ে প্রকাশ করব।', 'Thank you, we have it. We will read it once before it appears.'))
-      else { tell(comment ? T('ধন্যবাদ! আপনার মন্তব্য নিচে দেখা যাচ্ছে।', 'Thank you! Your comment is shown below.') : T('ধন্যবাদ! আপনার রেটিং যোগ হয়েছে।', 'Thank you! Your rating has been added.')); await list(page) }
+      const got = await api('rpc/save_site_review', { p_key: key, p_name: f.elements.name.value, p_who: f.elements.who.value, p_rating: rating, p_comment: comment, p_district: d[0], p_upazila: u ? u[0] : '', p_photo: photo, p_website: f.elements.website.value })
+      pictures.clear()
+      await open().catch(() => {})
+      if (got.status === 'held') tell(T('ধন্যবাদ, আপনার মতামত পেয়েছি। আমরা একবার দেখে নিয়ে প্রকাশ করব।', 'Thank you, we have it. We will read it once before it appears.'))
+      else { tell(before ? T('বদল সেভ হয়েছে।', 'Your changes are saved.') : comment ? T('ধন্যবাদ! আপনার মন্তব্য নিচে দেখা যাচ্ছে।', 'Thank you! Your comment is shown below.') : T('ধন্যবাদ! আপনার রেটিং যোগ হয়েছে।', 'Thank you! Your rating has been added.')); await showAll(page) }
     } catch (err) {
-      tell(/too_many/.test(err.message) ? T('আজ এখান থেকে আর মতামত নেওয়া যাচ্ছে না। কাল আবার লিখুন।', 'No more can be sent from here today. Please write again tomorrow.') : T('পাঠানো যায়নি। লেখাটি এখানেই আছে, ইন্টারনেট দেখে আবার চেষ্টা করুন।', 'It was not sent. Your text is still here: check the internet and try again.'), true)
+      const known = Object.keys(ERRORS).find((k) => err.message.includes(k))
+      tell(known ? T(...ERRORS[known]) : T('পাঠানো যায়নি। লেখাটি এখানেই আছে, ইন্টারনেট দেখে আবার চেষ্টা করুন।', 'It was not sent. Your text is still here: check the internet and try again.'), true)
     } finally { send.disabled = false }
   }
-  sync()
+  sync(); areas()
+  if (store.get()) open().catch(() => {})
 }
 
 const strip = document.getElementById('voices'), page = document.getElementById('reviews')
 if (strip) home(strip)
-if (page) { form(document.getElementById('review-form'), page); list(page) }
+if (page) { form(document.getElementById('review-form'), page); showAll(page) }
