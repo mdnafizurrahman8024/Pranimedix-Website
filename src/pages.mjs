@@ -360,9 +360,11 @@ ${film}
     <noscript><p>${T(`লিখতে JavaScript চালু থাকতে হবে। ইমেইলও করতে পারেন: ${mail('মতামত')}`, `Writing here needs JavaScript. You can also email ${mail('Feedback')}`)}</p></noscript>
   </form>
 </section>
-<section class="wrap" id="all"><h2>${T('সবাই যা লিখেছেন', 'What others wrote')}</h2>
-  <ul class="voices" aria-busy="true"><li class="note">${T('আনা হচ্ছে…', 'Loading…')}</li></ul>
-  <button type="button" class="btn alt further" hidden>${T('আরও দেখুন', 'Show more')}</button></section>
+<section id="all">
+  <div class="wrap voices-head"><h2>${T('সবাই যা লিখেছেন', 'What others wrote')}</h2>
+    <div class="acts"><button type="button" class="btn alt pause" hidden>${T('থামান', 'Pause')}</button><button type="button" class="btn alt every" hidden>${T('সব দেখুন', 'See all')}</button></div></div>
+  <div class="strip"><ul class="voices" aria-busy="true"><li class="note">${T('আনা হচ্ছে…', 'Loading…')}</li></ul></div>
+  <div class="wrap"><button type="button" class="btn alt further" hidden>${T('আরও দেখুন', 'Show more')}</button></div></section>
 </div>` }
 
   // ---- About ------------------------------------------------------------------------------------

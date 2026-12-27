@@ -36,13 +36,18 @@ const fetchInto = (b) => picture(b.dataset.photo).then((data) => { if (!data) th
 const near = new IntersectionObserver((seen) => {
   for (const s of seen) if (s.isIntersecting) { near.unobserve(s.target); for (const b of s.target.matches('[data-photo]') ? [s.target] : s.target.querySelectorAll('[data-photo]')) fetchInto(b) }
 }, { rootMargin: '300px' })
-const watch = (box) => {
-  for (const b of box.querySelectorAll('[data-photo]:not([data-zoom])')) near.observe(b)
-  for (const q of box.querySelectorAll('blockquote')) if (q.scrollHeight > q.clientHeight + 2 && !q.nextElementSibling?.matches('.whole')) { // a long comment opens on request
-    const b = el('button', 'whole', T('পুরোটা পড়ুন', 'Read it all')); b.type = 'button'; b.setAttribute('aria-expanded', 'false'); q.after(b)
-    b.onclick = () => { const on = q.closest('.voice').classList.toggle('open'); b.setAttribute('aria-expanded', String(on)); b.textContent = on ? T('ছোট করুন', 'Show less') : T('পুরোটা পড়ুন', 'Read it all') }
+const watch = (box) => { for (const b of box.querySelectorAll('[data-photo]:not([data-zoom])')) near.observe(b) }
+/** A long comment shows its first lines; a button opens the rest. */
+const shorten = (box) => {
+  for (const q of box.querySelectorAll('blockquote')) if (q.scrollHeight > q.clientHeight + 2 && !q.nextElementSibling?.matches('.whole')) {
+    const b = el('button', 'whole', T('আরও দেখুন', 'See more')); b.type = 'button'; b.setAttribute('aria-expanded', 'false'); q.after(b)
   }
 }
+document.addEventListener('click', (e) => { // here, because the copies in the moving strip have the button too
+  const b = e.target.closest('.whole'); if (!b) return
+  document.dispatchEvent(new Event('hold'))
+  const on = b.closest('.voice').classList.toggle('open'); b.setAttribute('aria-expanded', String(on)); b.textContent = on ? T('কম দেখুন', 'See less') : T('আরও দেখুন', 'See more')
+})
 const hasPhoto = (r) => (Array.isArray(r.photo) ? r.photo.length > 0 : !!r.photo)
 
 // ---- Languages: a comment stays as it was written; a translation is shown only when a reader asks ----
@@ -133,8 +138,9 @@ function card(r, list) {
   if (WHO[r.who]) foot.append(el('span', '', WHO[r.who]))
   if (place) foot.append(el('span', '', place))
   foot.append(time); if (r.comment) body.append(text, languageBar(r))
-  if (isOwn(r)) { const a = el('a', '', T('বদলান বা মুছুন', 'Edit or delete')); a.href = T('', '/en') + '/reviews/#review-form'; foot.append(el('span', 'yours', T('আপনার মতামত', 'Your feedback')), a) }
-  foot.className = 'by'; body.append(foot); li.append(body)
+  let own = ''
+  if (isOwn(r)) { own = el('p', 'own'); const a = el('a', '', T('বদলান বা মুছুন', 'Edit or delete')); a.href = T('', '/en') + '/reviews/#review-form'; own.append(el('span', 'yours', T('আপনার মতামত', 'Your feedback')), a) }
+  foot.className = 'by'; body.append(foot, own); li.append(body)
   return li
 }
 
@@ -160,11 +166,11 @@ function total(box, s) {
   box.replaceChildren(el('b', '', mean(s.average)), stars(Math.round(s.average)), el('span', '', T(`৫-এর মধ্যে গড় রেটিং। ${num(s.ratings)} জন রেটিং দিয়েছেন।`, `average out of 5, from ${num(s.ratings)} ${s.ratings === 1 ? 'person' : 'people'}`)))
 }
 
-// ---- Home: four or more cards move slowly by themselves; fewer stand still ----
 /** Three or more cards drift by themselves. A finger stops them and can push them along; they go on 8 seconds after it lets go. */
 function drift(section, track, pause) {
   const strip = track.parentElement, own = [...track.children], calm = matchMedia('(prefers-reduced-motion: reduce)')
-  section.classList.add('moving'); pause.hidden = false
+  const ends = new AbortController(), { signal } = ends // everything below stops when the cards are drawn anew
+  section.classList.add('moving'); strip.scrollLeft = 0; pause.hidden = false; shorten(track)
   const sets = Math.max(1, Math.ceil(screen.width / track.offsetWidth)), time = own.length * 9 * sets // few cards are repeated until they fill a wide screen
   for (let i = 1; i < sets * 2; i++) for (const li of own) { const twin = li.cloneNode(true); twin.setAttribute('aria-hidden', 'true'); for (const b of twin.querySelectorAll('button, a')) b.tabIndex = -1; track.append(twin) }
   track.style.setProperty('--time', `${time}s`)
@@ -183,11 +189,12 @@ function drift(section, track, pause) {
   }
   const later = () => { if (still() && !firm) { clearTimeout(timer); timer = setTimeout(run, 8000) } }
   pause.onclick = () => (still() ? run() : stop(true))
-  document.addEventListener('hold', () => stop(true))
-  strip.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') stop(false) })
-  strip.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { stop(false); later() } }, { passive: true })
-  strip.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) stop(true) })
-  for (const name of ['touchend', 'touchcancel', 'scroll']) strip.addEventListener(name, later, { passive: true })
+  document.addEventListener('hold', () => stop(true), { signal })
+  strip.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') stop(false) }, { signal })
+  strip.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { stop(false); later() } }, { signal, passive: true })
+  strip.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) stop(true) }, { signal })
+  for (const name of ['touchend', 'touchcancel', 'scroll']) strip.addEventListener(name, later, { signal, passive: true })
+  section.endDrift = () => { ends.abort(); clearTimeout(timer); section.classList.remove('moving', 'still'); track.style.animationDelay = ''; strip.scrollLeft = 0; pause.hidden = true; pause.textContent = T('থামান', 'Pause'); section.endDrift = null }
 }
 
 async function home(section) {
@@ -197,22 +204,31 @@ async function home(section) {
     total(section.querySelector('.total'), sum)
     if (rows.length) track.replaceChildren(...rows.map((r) => card(r, list)))
     section.hidden = false; section.querySelector('.every').hidden = rows.length < 3
-    if (rows.length > 2) drift(section, track, pause); else watch(track)
+    if (rows.length > 2) drift(section, track, pause); else shorten(track)
     near.observe(section) // the moving cards get their pictures together
   } catch { /* without the database the section stays away */ }
 }
 
 // ---- /reviews/ ----
 const STEP = 12
+let whole = location.hash === '#all' // the feedback page: every comment in a list, or the newest in the moving strip
 async function showAll(page) {
-  const box = page.querySelector('.voices'), more = page.querySelector('.further')
+  const section = page.querySelector('#all'), box = section.querySelector('.voices'), more = section.querySelector('.further'), every = section.querySelector('.every')
   try {
     const { cards: rows, sum, list } = await load(400), make = (r) => card(r, list)
     total(page.querySelector('.total'), sum)
-    box.replaceChildren(...rows.slice(0, STEP).map(make)); watch(box)
-    if (!rows.length) box.append(el('li', 'note', T('এখনো কেউ মন্তব্য লেখেননি। প্রথমটি আপনার হোক।', 'No comments yet. Yours can be the first.')))
-    more.hidden = rows.length <= STEP
-    more.onclick = () => { const from = box.children.length; box.append(...rows.slice(from, from + STEP).map(make)); watch(box); more.hidden = box.children.length >= rows.length; box.children[from].tabIndex = -1; box.children[from].focus({ preventScroll: true }) }
+    const draw = () => {
+      section.endDrift?.()
+      const moves = !whole && rows.length > 2
+      box.replaceChildren(...rows.slice(0, STEP).map(make))
+      if (!rows.length) box.append(el('li', 'note', T('এখনো কেউ মন্তব্য লেখেননি। প্রথমটি আপনার হোক।', 'No comments yet. Yours can be the first.')))
+      if (moves) { drift(section, box, section.querySelector('.pause')); near.observe(section) } else { shorten(box); watch(box) }
+      every.hidden = rows.length < 3; every.textContent = whole ? T('কম দেখুন', 'Show fewer') : T('সব দেখুন', 'See all')
+      more.hidden = moves || rows.length <= STEP
+    }
+    draw()
+    every.onclick = () => { whole = !whole; draw() }
+    more.onclick = () => { const from = box.children.length; box.append(...rows.slice(from, from + STEP).map(make)); shorten(box); watch(box); more.hidden = box.children.length >= rows.length; box.children[from].tabIndex = -1; box.children[from].focus({ preventScroll: true }) }
   } catch { box.replaceChildren(el('li', 'note', T('মন্তব্যগুলো এখন আনা যাচ্ছে না। একটু পরে আবার দেখুন।', 'The comments cannot be loaded right now. Please look again later.'))) }
   box.removeAttribute('aria-busy')
 }
