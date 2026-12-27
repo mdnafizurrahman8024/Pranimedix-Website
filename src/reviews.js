@@ -39,6 +39,56 @@ const near = new IntersectionObserver((seen) => {
 const watch = (box) => { for (const b of box.querySelectorAll('[data-photo]:not([data-zoom])')) near.observe(b) }
 const hasPhoto = (r) => (Array.isArray(r.photo) ? r.photo.length > 0 : !!r.photo)
 
+// ---- Languages: a comment stays as it was written; a translation is shown only when a reader asks ----
+const TRANSLATOR = 'https://www.zunsynthesisacademy.me/api/review-translation' // app/services/review_translate.py in the academy's repository
+const ROMAN = /^(ami|amar|amader|apni|apnar|apnader|achhe|nai|hoy|hoi|hoye|hobe|kore|korte|korbo|koren|korechi|valo|bhalo|vhalo|khub|onek|kintu|ebong|jonno|jonne|theke|diye|niye|ekta|eta|egulo|jodi|tahole|parbe|lage|laglo|lagse|shob|dorkar|dhonnobad|sundor|chai|shikhte|bujhte)$/
+/** 'bn', 'en', 'roman' (Bangla in English letters), or '' when there is nothing to translate. */
+function languageOf(text) {
+  const bangla = (text.match(/[ঀ-৿]/g) || []).length, words = text.toLowerCase().match(/[a-z]+/g) || [], latin = words.join('').length
+  if (!bangla && latin < 2) return ''
+  if (bangla * 2 >= latin) return 'bn'
+  const known = words.filter((w) => ROMAN.test(w)).length
+  return known > 1 || (known && words.length < 5) ? 'roman' : 'en'
+}
+const written = new Map() // review id: its own words
+const WRITTEN = { bn: T('বাংলায় লেখা', 'Written in Bangla'), en: T('ইংরেজিতে লেখা', 'Written in English'), roman: T('ইংরেজি হরফে বাংলা', 'Bangla in English letters') }
+const SEE = { bn: T('বাংলা অনুবাদ দেখুন', 'See Bangla translation'), en: T('ইংরেজি অনুবাদ দেখুন', 'See English translation') }
+function languageBar(r) {
+  const from = languageOf(r.comment); if (!from) return ''
+  const to = from === 'roman' ? T('bn', 'en') : from === 'bn' ? 'en' : 'bn', bar = el('p', 'tongue'), b = el('button', '', SEE[to])
+  written.set(r.id, r.comment)
+  b.type = 'button'; Object.assign(b.dataset, { id: r.id, from, to }); bar.append(el('span', '', WRITTEN[from]), b)
+  return bar
+}
+const answers = new Map()
+async function translation(id, to) {
+  const text = written.get(id), at = `${id} ${to} ${text}`
+  if (!answers.has(at)) {
+    const v = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].slice(0, 8).map((x) => x.toString(16).padStart(2, '0')).join('')
+    const r = await fetch(`${TRANSLATOR}?site=pranimedix&id=${id}&to=${to}&v=${v}`, { signal: AbortSignal.timeout(25000) })
+    if (!r.ok) throw new Error(String(r.status))
+    answers.set(at, (await r.json()).text)
+  }
+  return answers.get(at)
+}
+/** Our translator is not answering: every button becomes a link that opens Google Translate. */
+function useLinks() {
+  for (const b of document.querySelectorAll('.tongue button:not([aria-pressed=true])')) {
+    const a = el('a', '', T('Google Translate-এ দেখুন', 'Open in Google Translate')), had = b === document.activeElement
+    a.href = `https://translate.google.com/?${new URLSearchParams({ sl: 'auto', tl: b.dataset.to, text: written.get(b.dataset.id), op: 'translate' })}`
+    a.target = '_blank'; a.rel = 'noopener'; a.tabIndex = b.tabIndex; b.replaceWith(a); if (had) a.focus({ preventScroll: true })
+  }
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('.tongue button'); if (!b || b.disabled) return
+  const { id, from, to } = b.dataset, li = b.closest('.voice'), text = li.querySelector('blockquote'), told = b.previousSibling
+  const show = (words, lang, on) => { text.textContent = words; text.lang = lang; li.classList.toggle('translated', on); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? T('মূল লেখা দেখুন', 'See the original') : SEE[to]; told.textContent = on ? T('Google-এর অনুবাদ', 'Translated by Google') : WRITTEN[from] }
+  document.dispatchEvent(new Event('hold')) // the moving cards wait while someone reads
+  if (b.getAttribute('aria-pressed') === 'true') return show(written.get(id), from === 'en' ? 'en' : 'bn', false)
+  b.disabled = true; b.textContent = T('অনুবাদ হচ্ছে…', 'Translating…'); text.setAttribute('aria-live', 'polite')
+  try { const words = await translation(id, to); b.disabled = false; show(words, to, true) } catch { b.disabled = false; useLinks() }
+})
+
 function card(r, list) {
   const li = el('li', 'voice'), foot = el('p', 'by'), time = el('time', '', new Intl.DateTimeFormat(bn ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Dhaka' }).format(new Date(r.created_at)))
   time.dateTime = r.created_at.slice(0, 10)
@@ -48,11 +98,11 @@ function card(r, list) {
   }
   const body = el('div', 'words'), text = el('blockquote', '', r.comment), place = placeName(list, r)
   if (r.rating) body.append(stars(r.rating))
-  if (/[ঀ-৿]/.test(r.comment)) text.lang = 'bn'
+  text.lang = languageOf(r.comment) === 'en' ? 'en' : 'bn'
   foot.append(el('b', '', r.name || T('একজন দর্শনার্থী', 'A visitor')))
   if (WHO[r.who]) foot.append(el('span', '', WHO[r.who]))
   if (place) foot.append(el('span', '', place))
-  foot.append(time); if (r.comment) body.append(text)
+  foot.append(time); if (r.comment) body.append(text, languageBar(r))
   body.append(foot); li.append(body)
   return li
 }
@@ -88,7 +138,8 @@ async function home(section) {
       for (const li of [...track.children]) { const twin = li.cloneNode(true); twin.setAttribute('aria-hidden', 'true'); for (const b of twin.querySelectorAll('button')) b.tabIndex = -1; track.append(twin) }
       track.style.setProperty('--time', `${rows.length * 9}s`)
       section.classList.add('moving'); pause.hidden = false
-      pause.onclick = () => { const still = section.classList.toggle('still'); pause.textContent = still ? T('আবার চালান', 'Move again') : T('থামান', 'Pause') }
+      const hold = (still) => { section.classList.toggle('still', still); pause.textContent = still ? T('আবার চালান', 'Move again') : T('থামান', 'Pause') }
+      pause.onclick = () => hold(!section.classList.contains('still')); document.addEventListener('hold', () => hold(true))
     }
     section.hidden = false; near.observe(section) // the moving cards get their pictures together
   } catch { /* without the database the section stays away */ }
