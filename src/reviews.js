@@ -40,7 +40,6 @@ const watch = (box) => { for (const b of box.querySelectorAll('[data-photo]:not(
 const hasPhoto = (r) => (Array.isArray(r.photo) ? r.photo.length > 0 : !!r.photo)
 
 // ---- Languages: a comment stays as it was written; a translation is shown only when a reader asks ----
-const TRANSLATOR = 'https://www.zunsynthesisacademy.me/api/review-translation' // app/services/review_translate.py in the academy's repository
 const ROMAN = /^(ami|amar|amader|apni|apnar|apnader|achhe|nai|hoy|hoi|hoye|hobe|kore|korte|korbo|koren|korechi|valo|bhalo|vhalo|khub|onek|kintu|ebong|jonno|jonne|theke|diye|niye|ekta|eta|egulo|jodi|tahole|parbe|lage|laglo|lagse|shob|dorkar|dhonnobad|sundor|chai|shikhte|bujhte)$/
 /** 'bn', 'en', 'roman' (Bangla in English letters), or '' when there is nothing to translate. */
 function languageOf(text) {
@@ -53,40 +52,42 @@ function languageOf(text) {
 const written = new Map() // review id: its own words
 const WRITTEN = { bn: T('বাংলায় লেখা', 'Written in Bangla'), en: T('ইংরেজিতে লেখা', 'Written in English'), roman: T('ইংরেজি হরফে বাংলা', 'Bangla in English letters') }
 const SEE = { bn: T('বাংলা অনুবাদ দেখুন', 'See Bangla translation'), en: T('ইংরেজি অনুবাদ দেখুন', 'See English translation') }
+// The browser translates by itself where it can (Chrome and Edge): free, without a key, and the words stay on the device.
+// Safari, Firefox and older phones get a link to Google Translate, as do Bangla words in English letters.
+const PAIR = { bn: { sourceLanguage: 'en', targetLanguage: 'bn' }, en: { sourceLanguage: 'bn', targetLanguage: 'en' } }
+const inTime = (work, ms) => Promise.race([work, new Promise((_, no) => setTimeout(() => no(new Error('slow')), ms))])
+const can = {}, translators = {}
+const checked = Promise.all(['bn', 'en'].map(async (to) => {
+  try { can[to] = 'Translator' in window && await inTime(Translator.availability(PAIR[to]), 1500) !== 'unavailable' } catch { can[to] = false }
+}))
+async function translation(text, to, wait) {
+  translators[to] ||= Translator.create({ ...PAIR[to], monitor: (m) => m.addEventListener('downloadprogress', (e) => { if (e.loaded < 1) wait() }) })
+  try { return await inTime(translators[to].then((t) => t.translate(text)), 60000) } catch (e) { translators[to] = null; throw e }
+}
+function googleLink(text, to) {
+  const a = el('a', '', T('Google Translate-এ দেখুন', 'Open in Google Translate'))
+  a.href = `https://translate.google.com/?${new URLSearchParams({ sl: 'auto', tl: to, text, op: 'translate' })}`; a.target = '_blank'; a.rel = 'noopener'
+  return a
+}
 function languageBar(r) {
   const from = languageOf(r.comment); if (!from) return ''
-  const to = from === 'roman' ? T('bn', 'en') : from === 'bn' ? 'en' : 'bn', bar = el('p', 'tongue'), b = el('button', '', SEE[to])
-  written.set(r.id, r.comment)
-  b.type = 'button'; Object.assign(b.dataset, { id: r.id, from, to }); bar.append(el('span', '', WRITTEN[from]), b)
+  const to = from === 'roman' ? T('bn', 'en') : from === 'bn' ? 'en' : 'bn', bar = el('p', 'tongue')
+  written.set(r.id, r.comment); bar.append(el('span', '', WRITTEN[from]))
+  if (from === 'roman' || !can[to]) { bar.append(googleLink(r.comment, to)); return bar }
+  const b = el('button', '', SEE[to]); b.type = 'button'; Object.assign(b.dataset, { id: r.id, from, to }); bar.append(b)
   return bar
-}
-const answers = new Map()
-async function translation(id, to) {
-  const text = written.get(id), at = `${id} ${to} ${text}`
-  if (!answers.has(at)) {
-    const v = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].slice(0, 8).map((x) => x.toString(16).padStart(2, '0')).join('')
-    const r = await fetch(`${TRANSLATOR}?site=pranimedix&id=${id}&to=${to}&v=${v}`, { signal: AbortSignal.timeout(25000) })
-    if (!r.ok) throw new Error(String(r.status))
-    answers.set(at, (await r.json()).text)
-  }
-  return answers.get(at)
-}
-/** Our translator is not answering: every button becomes a link that opens Google Translate. */
-function useLinks() {
-  for (const b of document.querySelectorAll('.tongue button:not([aria-pressed=true])')) {
-    const a = el('a', '', T('Google Translate-এ দেখুন', 'Open in Google Translate')), had = b === document.activeElement
-    a.href = `https://translate.google.com/?${new URLSearchParams({ sl: 'auto', tl: b.dataset.to, text: written.get(b.dataset.id), op: 'translate' })}`
-    a.target = '_blank'; a.rel = 'noopener'; a.tabIndex = b.tabIndex; b.replaceWith(a); if (had) a.focus({ preventScroll: true })
-  }
 }
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('.tongue button'); if (!b || b.disabled) return
   const { id, from, to } = b.dataset, li = b.closest('.voice'), text = li.querySelector('blockquote'), told = b.previousSibling
-  const show = (words, lang, on) => { text.textContent = words; text.lang = lang; li.classList.toggle('translated', on); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? T('মূল লেখা দেখুন', 'See the original') : SEE[to]; told.textContent = on ? T('Google-এর অনুবাদ', 'Translated by Google') : WRITTEN[from] }
+  const show = (words, lang, on) => { text.textContent = words; text.lang = lang; li.classList.toggle('translated', on); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? T('মূল লেখা দেখুন', 'See the original') : SEE[to]; told.textContent = on ? T('ব্রাউজারের অনুবাদ', 'Translated by your browser') : WRITTEN[from] }
   document.dispatchEvent(new Event('hold')) // the moving cards wait while someone reads
-  if (b.getAttribute('aria-pressed') === 'true') return show(written.get(id), from === 'en' ? 'en' : 'bn', false)
+  if (b.getAttribute('aria-pressed') === 'true') return show(written.get(id), from, false)
   b.disabled = true; b.textContent = T('অনুবাদ হচ্ছে…', 'Translating…'); text.setAttribute('aria-live', 'polite')
-  try { const words = await translation(id, to); b.disabled = false; show(words, to, true) } catch { b.disabled = false; useLinks() }
+  try { const words = await translation(written.get(id), to, () => { b.textContent = T('ভাষাটি নামছে, শুধু প্রথমবার…', 'Getting the language, first time only…') }); b.disabled = false; show(words, to, true) } catch {
+    can[to] = false // from now on, links
+    for (const x of document.querySelectorAll(`.tongue button[data-to=${to}]:not([aria-pressed=true])`)) { const a = googleLink(written.get(x.dataset.id), to); a.tabIndex = x.tabIndex; x.replaceWith(a); if (x === b && !b.closest('[aria-hidden]')) a.focus({ preventScroll: true }) }
+  }
 })
 
 function card(r, list) {
@@ -116,6 +117,7 @@ async function api(path, body) {
 const COLUMNS = 'select=id,name,who,rating,comment,district,upazila,created_at,photo:site_review_photos(review_id)&status=eq.shown&order=created_at.desc'
 /** Cards need words or a picture; bare ratings are in the total. */
 async function load(limit) {
+  await checked
   const [rows, sum] = await Promise.all([api(`site_reviews?${COLUMNS}&limit=${limit}`), api('rpc/site_review_summary', {})])
   const cards = rows.filter((r) => r.comment || hasPhoto(r))
   return { cards, sum, list: cards.some((r) => r.district) ? await loadPlaces() : [] }
@@ -135,7 +137,7 @@ async function home(section) {
     total(section.querySelector('.total'), sum)
     if (rows.length) track.replaceChildren(...rows.map((r) => card(r, list)))
     if (rows.length >= 4) {
-      for (const li of [...track.children]) { const twin = li.cloneNode(true); twin.setAttribute('aria-hidden', 'true'); for (const b of twin.querySelectorAll('button')) b.tabIndex = -1; track.append(twin) }
+      for (const li of [...track.children]) { const twin = li.cloneNode(true); twin.setAttribute('aria-hidden', 'true'); for (const b of twin.querySelectorAll('button, a')) b.tabIndex = -1; track.append(twin) }
       track.style.setProperty('--time', `${rows.length * 9}s`)
       section.classList.add('moving'); pause.hidden = false
       const hold = (still) => { section.classList.toggle('still', still); pause.textContent = still ? T('আবার চালান', 'Move again') : T('থামান', 'Pause') }
