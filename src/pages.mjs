@@ -341,15 +341,15 @@ ${film}
     body: `
 <div id="reviews">
 <section class="wrap split feedback">
-  <div><h1>${T('কেমন লাগল, জানান', 'Tell us what you think')}</h1>
+  <div><h1>${T('কেমন লাগল, জানান', 'Tell us what you think')}</h1><p class="total" aria-live="polite"></p>
     <p class="lead">${T('ভালো লাগা, সমস্যা, পরামর্শ, যা খুশি লিখুন। শুধু রেটিং বা শুধু মন্তব্য দিলেও চলবে। অ্যাকাউন্ট লাগে না। এই ব্রাউজার থেকে একটি মতামত দেওয়া যায়, পরে এখানেই বদলাতে বা মুছতে পারবেন।', 'What you liked, what went wrong, what you would like to see. A rating alone or a comment alone is fine. No account needed. Each browser can leave one, and you can change or delete it here later.')}</p>
     <p class="note">${T('আপনার নাম ও মন্তব্য সবাই দেখতে পাবেন, তাই ফোন নম্বর বা ঠিকানা লিখবেন না। ছবিও সঙ্গে সঙ্গে দেখা যায়। ছবিতে অন্য কেউ থাকলে আগে তাঁর অনুমতি নিন। গালি, বিজ্ঞাপন, অপ্রাসঙ্গিক লেখা ও ছবি সরিয়ে দেওয়া হয়। সমালোচনা করতে পারেন, সেটা সরানো হয় না।', 'Your name and comment are public, so leave out phone numbers and addresses. Pictures are public at once too. If someone else is in the picture, ask them first. Abuse, adverts and unrelated text or pictures are removed. Criticism is welcome and stays.')}</p></div>
   <form id="review-form" class="sheet" novalidate>
     <p class="mine" hidden></p>
     <fieldset><legend>${T('রেটিং', 'Rating')}</legend><div class="stars">${[1, 2, 3, 4, 5].map((n) => `<label><input type="radio" name="rating" value="${n}"><span class="sr">${T(['১ তারা', '২ তারা', '৩ তারা', '৪ তারা', '৫ তারা'][n - 1], `${n} ${n === 1 ? 'star' : 'stars'}`)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg></label>`).join('')}</div><button type="button" class="clear" hidden>${T('রেটিং বাদ দিন', 'Remove rating')}</button></fieldset>
     <div><label for="r-comment">${T('মন্তব্য বা পরামর্শ', 'Comment or suggestion')}</label><textarea id="r-comment" name="comment" rows="4" maxlength="1000"></textarea><p class="left" aria-live="polite"></p></div>
-    <div class="pair"><div><label for="r-district">${T('জেলা', 'District')}</label><input id="r-district" name="district" list="r-districts" maxlength="60" autocomplete="off" placeholder="${T('লিখুন বা বেছে নিন', 'Type or choose')}"><datalist id="r-districts"></datalist></div>
-      <div><label for="r-upazila">${T('উপজেলা (না দিলেও চলবে)', 'Upazila (optional)')}</label><input id="r-upazila" name="upazila" list="r-upazilas" maxlength="60" autocomplete="off" placeholder="${T('আগে জেলা দিন', 'District first')}"><datalist id="r-upazilas"></datalist></div></div>
+    <div class="pair"><div><label for="r-district">${T('জেলা', 'District')}</label><input id="r-district" name="district" maxlength="60" autocomplete="off" placeholder="${T('লিখুন বা বেছে নিন', 'Type or choose')}"></div>
+      <div class="area"><label for="r-upazila">${T('উপজেলা', 'Upazila')}</label><input id="r-upazila" name="upazila" maxlength="60" autocomplete="off" placeholder="${T('আগে জেলা দিন', 'District first')}"></div></div>
     <div><label for="r-photo">${T('ছবি (না দিলেও চলবে)', 'Picture (optional)')}</label><input id="r-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
       <img class="shot-in" alt="${T('আপনার বেছে নেওয়া ছবি', 'The picture you chose')}" hidden><button type="button" class="clear unpic" hidden>${T('ছবি বাদ দিন', 'Remove picture')}</button></div>
     <div class="pair"><div><label for="r-name">${T('নাম (না দিলেও চলবে)', 'Name (optional)')}</label><input id="r-name" name="name" maxlength="60" autocomplete="name"></div>
@@ -360,7 +360,7 @@ ${film}
     <noscript><p>${T(`লিখতে JavaScript চালু থাকতে হবে। ইমেইলও করতে পারেন: ${mail('মতামত')}`, `Writing here needs JavaScript. You can also email ${mail('Feedback')}`)}</p></noscript>
   </form>
 </section>
-<section class="wrap"><h2>${T('সবাই যা লিখেছেন', 'What others wrote')}</h2><p class="total"></p>
+<section class="wrap"><h2>${T('সবাই যা লিখেছেন', 'What others wrote')}</h2>
   <ul class="voices" aria-busy="true"><li class="note">${T('আনা হচ্ছে…', 'Loading…')}</li></ul>
   <button type="button" class="btn alt further" hidden>${T('আরও দেখুন', 'Show more')}</button></section>
 </div>` }

@@ -20,7 +20,7 @@ function stars(rating) {
 let places
 const loadPlaces = () => (places ||= import('/places.js').then((m) => m.PLACES).catch(() => { places = null; return [] }))
 const OUTSIDE = ['Outside', 'বাংলাদেশের বাইরে', []]
-const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase()
+const same = (a, b) => a.normalize('NFC').trim().toLowerCase() === b.normalize('NFC').trim().toLowerCase()
 const pick = (list, text) => list.find((x) => same(x[0], text) || same(x[1], text))
 const label = (x) => (x[0] === 'Outside' ? T(x[1], 'Outside Bangladesh') : T(x[1], x[0]))
 function placeName(list, r) {
@@ -122,9 +122,9 @@ async function load(limit) {
 }
 
 function total(box, s) {
-  box.replaceChildren()
-  if (!s.ratings) return
-  box.append(stars(Math.round(s.average)), el('span', '', T(`৫-এর মধ্যে ${num(s.average)}। ${num(s.ratings)} জন রেটিং দিয়েছেন।`, `${s.average} out of 5, from ${s.ratings} ${s.ratings === 1 ? 'rating' : 'ratings'}`)))
+  if (!s.ratings) return box.replaceChildren(el('span', '', T('এখনো কেউ রেটিং দেননি।', 'No ratings yet.')))
+  const mean = (n) => Number(n).toLocaleString(bn ? 'bn-BD' : 'en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+  box.replaceChildren(el('b', '', mean(s.average)), stars(Math.round(s.average)), el('span', '', T(`৫-এর মধ্যে গড় রেটিং। ${num(s.ratings)} জন রেটিং দিয়েছেন।`, `average out of 5, from ${num(s.ratings)} ${s.ratings === 1 ? 'person' : 'people'}`)))
 }
 
 // ---- Home: four or more cards move slowly by themselves; fewer stand still ----
@@ -160,6 +160,83 @@ async function showAll(page) {
   box.removeAttribute('aria-busy')
 }
 
+// ---- Choosing a place. The academy's zsa-reviews.js has the same picker() and placeRows() ----
+/** A box to type in, with a button that opens the whole list. items(): rows of [name, the same name in the other language, old spelling]. */
+function picker(input, items, words) {
+  const wrap = document.createElement('div'), open = document.createElement('button'), list = document.createElement('ul')
+  const plain = (s) => String(s || '').normalize('NFC').toLowerCase().replace(/[\s.'’()-]/g, '')
+  let rows = [], shown = [], at = -1, silent = false
+  wrap.className = 'picker'; input.before(wrap); wrap.append(input, open, list)
+  open.type = 'button'; open.tabIndex = -1; open.setAttribute('aria-label', words.open)
+  open.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
+  list.id = `${input.id}-list`; list.hidden = true; list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', words.name); list.setAttribute('data-no-i18n', '')
+  for (const [k, v] of Object.entries({ role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': list.id, autocomplete: 'off' })) input.setAttribute(k, v)
+  const exact = () => rows.find((r) => r.some((x) => x && plain(x) === plain(input.value)))
+  const matches = () => {
+    const want = plain(input.value), start = rows.filter((r) => r.some((x) => plain(x).startsWith(want)))
+    return [...start, ...rows.filter((r) => !start.includes(r) && r.some((x) => plain(x).includes(want)))]
+  }
+  function mark(i) {
+    at = i
+    ;[...list.children].forEach((li, n) => li.classList.toggle('on', n === i))
+    const li = list.children[i]
+    if (!li) return input.removeAttribute('aria-activedescendant')
+    input.setAttribute('aria-activedescendant', li.id)
+    if (li.offsetTop < list.scrollTop) list.scrollTop = li.offsetTop
+    else if (li.offsetTop + li.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = li.offsetTop + li.offsetHeight - list.clientHeight
+  }
+  function close() { list.hidden = true; input.setAttribute('aria-expanded', 'false'); mark(-1) }
+  async function show(all) {
+    rows = await items()
+    if (input.disabled) return
+    const now = exact()
+    shown = all || now || !plain(input.value) ? rows : matches()
+    list.replaceChildren(...shown.map((r, i) => {
+      const li = document.createElement('li'), other = document.createElement('small')
+      li.id = `${list.id}-${i}`; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', String(r === now)); other.textContent = r[1]
+      li.append(r[0], other); li.onclick = () => choose(r)
+      return li
+    }))
+    if (!shown.length) { const li = document.createElement('li'); li.className = 'none'; li.textContent = words.none; list.append(li) }
+    const fresh = list.hidden
+    list.hidden = false; input.setAttribute('aria-expanded', 'true'); list.scrollTop = 0
+    mark(now ? shown.indexOf(now) : plain(input.value) && shown.length ? 0 : -1)
+    if (fresh) (matchMedia('(pointer: coarse)').matches ? wrap : list).scrollIntoView({ block: matchMedia('(pointer: coarse)').matches ? 'start' : 'nearest' }) // the phone's keyboard covers the lower half
+  }
+  function choose(r) {
+    const changed = input.value !== r[0]
+    input.value = r[0]; close()
+    if (changed) { silent = true; input.dispatchEvent(new Event('input', { bubbles: true })); silent = false }
+  }
+  /** Leaving the box: a name typed in the other language, or the only one that fits, becomes the choice. */
+  function leave() {
+    close()
+    if (!plain(input.value) || !rows.length) return
+    const fits = matches(), r = exact() || (fits.length === 1 && fits[0])
+    if (r) choose(r)
+  }
+  input.addEventListener('focus', () => show())
+  input.addEventListener('click', () => { if (list.hidden) show() })
+  input.addEventListener('input', () => { if (!silent) show() })
+  input.addEventListener('blur', leave)
+  input.addEventListener('keydown', (e) => {
+    const down = e.key === 'ArrowDown'
+    if (down || e.key === 'ArrowUp') { e.preventDefault(); if (list.hidden) show(); else if (shown.length) mark(at < 0 ? (down ? 0 : shown.length - 1) : (at + (down ? 1 : -1) + shown.length) % shown.length) }
+    else if (e.key === 'Enter' && !list.hidden) { e.preventDefault(); if (shown[at]) choose(shown[at]) }
+    else if (e.key === 'Escape' && !list.hidden) { e.preventDefault(); e.stopPropagation(); close() }
+  })
+  list.addEventListener('mousedown', (e) => e.preventDefault()) // the box keeps the focus while the list is used
+  open.addEventListener('mousedown', (e) => e.preventDefault())
+  open.onclick = () => { if (list.hidden) show(true); else close() }
+  document.addEventListener('pointerdown', (e) => { if (!list.hidden && !wrap.contains(e.target)) leave() })
+}
+const OLD = { Barishal: 'Barisal', Bogura: 'Bogra', Chattogram: 'Chittagong', Cumilla: 'Comilla', Jashore: 'Jessore' }
+/** Names in the reader's alphabet; the city corporation comes first and "outside Bangladesh" last. */
+function placeRows(list, name, lang) {
+  const rank = (x) => (x[0] === 'City Corporation' ? 0 : x[0] === 'Outside' ? 2 : 1)
+  return [...list].sort((a, b) => rank(a) - rank(b) || name(a).localeCompare(name(b), lang)).map((x) => [name(x), x[1] === name(x) ? x[0].replace(/^Outside$/, 'Outside Bangladesh') : x[1], OLD[x[0]] || ''])
+}
+
 // One review for each browser: a random key stays here, and only this key opens the review for changing.
 const store = { get: () => { try { return localStorage.getItem('pm-review') } catch { return null } }, set: (v) => { try { v ? localStorage.setItem('pm-review', v) : localStorage.removeItem('pm-review') } catch { /* private mode: it can be sent, not changed later */ } } }
 
@@ -189,10 +266,16 @@ async function form(f, page) {
   const tell = (message, bad) => { say.textContent = message; say.classList.toggle('bad', !!bad); say.hidden = false; say.scrollIntoView({ block: 'nearest' }) }
   const sync = () => { clear.hidden = !chosen(); left.textContent = text.value.length > 800 ? T(`আর ${num(1000 - text.value.length)} অক্ষর লেখা যাবে`, `${1000 - text.value.length} characters left`) : '' }
   const show = (src) => { shot.hidden = drop.hidden = !src; if (src) shot.src = src; else shot.removeAttribute('src') }
-  const options = (box, rows) => box.replaceChildren(...rows.map((x) => Object.assign(new Option(x[1] === label(x) ? x[0] : x[1]), { value: label(x) })))
   const found = () => pick([...list, OUTSIDE], district.value) || (same(district.value, label(OUTSIDE)) ? OUTSIDE : null)
-  const areas = () => { const d = found(); options(q('#r-upazilas'), d?.[2] || []); upazila.disabled = !d?.[2].length; if (upazila.disabled) upazila.value = '' }
-  const need = () => loadPlaces().then((l) => { if (list.length || !l.length) return; list = l; options(q('#r-districts'), [...l, OUTSIDE]); areas() })
+  const lang = T('bn', 'en'), words = (name) => ({ name, open: T('তালিকা দেখুন', 'Show the list'), none: T('তালিকায় এই নাম নেই', 'No such name in the list') })
+  const areas = () => {
+    const d = found()
+    upazila.disabled = upazila.nextElementSibling.disabled = !d?.[2].length; if (upazila.disabled) upazila.value = ''; upazila.placeholder = upazila.disabled ? T('আগে জেলা দিন', 'District first') : T('লিখুন বা বেছে নিন', 'Type or choose')
+    upazila.closest('.area').hidden = d === OUTSIDE // no upazila outside Bangladesh
+  }
+  const need = () => loadPlaces().then((l) => { if (list.length || !l.length) return; list = l; areas() })
+  picker(district, async () => { await need(); return list.length ? placeRows([...list, OUTSIDE], label, lang) : [] }, words(T('জেলা', 'District')))
+  picker(upazila, async () => placeRows(found()?.[2] || [], label, lang), words(T('উপজেলা', 'Upazila')))
 
   /** Shows the review this browser has sent, ready to change; or an empty form. */
   function fill(r) {
@@ -211,7 +294,7 @@ async function form(f, page) {
   const open = async () => { const key = store.get(); await need(); fill(key ? await api('rpc/my_site_review', { p_key: key }) : null) }
 
   f.addEventListener('input', sync)
-  district.addEventListener('focus', need); district.addEventListener('input', () => { upazila.value = ''; areas() })
+  district.addEventListener('input', () => { upazila.value = ''; areas() })
   clear.onclick = () => { const first = q('[name=rating]'); q('[name=rating]:checked').checked = false; sync(); first.focus() }
   file.onchange = async () => {
     if (!file.files[0]) return
@@ -230,7 +313,7 @@ async function form(f, page) {
     await need()
     const d = found(), u = upazila.value.trim() && pick(d?.[2] || [], upazila.value)
     if (!d) { tell(T('কোন জেলা থেকে লিখছেন, তালিকা থেকে বেছে নিন।', 'Choose the district you are writing from.'), true); return district.focus() }
-    if (upazila.value.trim() && !u) { tell(T('উপজেলাটি তালিকায় নেই। তালিকা থেকে বেছে নিন, অথবা খালি রাখুন।', 'That upazila is not in the list. Choose one from the list or leave it empty.'), true); return upazila.focus() }
+    if (d[2].length && !u) { tell(T('তালিকা থেকে আপনার উপজেলা বেছে নিন।', 'Choose your upazila from the list.'), true); return upazila.focus() }
     send.disabled = true
     const key = store.get() || crypto.randomUUID(), before = saved
     store.set(key) // kept first: if the answer gets lost, sending again changes the same review
