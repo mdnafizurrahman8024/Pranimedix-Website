@@ -90,8 +90,31 @@ document.addEventListener('click', async (e) => {
   }
 })
 
+// ---- A round sign with the first letters of the name, as on the academy's site; titles such as Md and Dr are left out ----
+const TITLES = /^(md|mohd|mohammad|muhammad|mst|mosammat|dr|prof|engr|mr|mrs|ms|মো|মোঃ|মোহাম্মদ|মুহাম্মদ|মোছা|মোছাঃ|মোসাঃ|ডা|ডাঃ|ড|ডঃ)[.:।]?$/i
+const PERSON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.6-4 3.4-6 7-6s6.4 2 7 6"/></svg>'
+function face(name) {
+  const n = el('span', 'face'), all = name.trim().split(/\s+/).filter(Boolean), words = all.filter((w) => !TITLES.test(w)), use = words.length ? words : all
+  const first = (w) => new Intl.Segmenter('bn').segment(w)[Symbol.iterator]().next().value.segment
+  n.setAttribute('aria-hidden', 'true')
+  if (use.length) n.textContent = (first(use[0]) + (use.length > 1 ? first(use.at(-1)) : '')).toUpperCase(); else n.innerHTML = PERSON
+  return n
+}
+
+// ---- The review this browser has sent: its card and the buttons offer to change it ----
+let own = null, asked = null
+const isOwn = (r) => !!own && ['name', 'who', 'rating', 'comment', 'district', 'upazila'].every((k) => (r[k] ?? '') === (own[k] ?? ''))
+function loadOwn() {
+  const key = store.get()
+  return (asked = (key ? api('rpc/my_site_review', { p_key: key }) : Promise.resolve(null)).then((r) => {
+    own = r
+    for (const n of document.querySelectorAll('[data-own]')) { n.dataset.first ||= n.textContent; n.textContent = r ? n.dataset.own : n.dataset.first }
+    return r
+  }))
+}
+
 function card(r, list) {
-  const li = el('li', 'voice'), foot = el('p', 'by'), time = el('time', '', new Intl.DateTimeFormat(bn ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Dhaka' }).format(new Date(r.created_at)))
+  const li = el('li', 'voice'), foot = el('p'), time = el('time', '', new Intl.DateTimeFormat(bn ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Dhaka' }).format(new Date(r.created_at)))
   time.dateTime = r.created_at.slice(0, 10)
   if (hasPhoto(r)) {
     const b = el('button', 'pic'); b.type = 'button'; b.dataset.photo = r.id
@@ -104,7 +127,9 @@ function card(r, list) {
   if (WHO[r.who]) foot.append(el('span', '', WHO[r.who]))
   if (place) foot.append(el('span', '', place))
   foot.append(time); if (r.comment) body.append(text, languageBar(r))
-  body.append(foot); li.append(body)
+  if (isOwn(r)) { const a = el('a', '', T('বদলান বা মুছুন', 'Edit or delete')); a.href = T('', '/en') + '/reviews/#review-form'; foot.append(el('span', 'yours', T('আপনার মতামত', 'Your feedback')), a) }
+  const by = el('div', 'by'); by.append(face(r.name), foot)
+  body.append(by); li.append(body)
   return li
 }
 
@@ -117,7 +142,8 @@ async function api(path, body) {
 const COLUMNS = 'select=id,name,who,rating,comment,district,upazila,created_at,photo:site_review_photos(review_id)&status=eq.shown&order=created_at.desc'
 /** Cards need words or a picture; bare ratings are in the total. */
 async function load(limit) {
-  await checked
+  if (!asked) loadOwn()
+  await Promise.all([checked, asked.catch(() => {})])
   const [rows, sum] = await Promise.all([api(`site_reviews?${COLUMNS}&limit=${limit}`), api('rpc/site_review_summary', {})])
   const cards = rows.filter((r) => r.comment || hasPhoto(r))
   return { cards, sum, list: cards.some((r) => r.district) ? await loadPlaces() : [] }
@@ -293,7 +319,7 @@ async function form(f, page) {
     show(r?.photo); mine.hidden = remove.hidden = !r
     send.textContent = r ? T('বদল সেভ করুন', 'Save changes') : T('পাঠান', 'Send'); sync()
   }
-  const open = async () => { const key = store.get(); await need(); fill(key ? await api('rpc/my_site_review', { p_key: key }) : null) }
+  const open = async () => { const r = loadOwn(); await need(); fill(await r) }
 
   f.addEventListener('input', sync)
   district.addEventListener('input', () => { upazila.value = ''; areas() })
@@ -306,7 +332,7 @@ async function form(f, page) {
   remove.onclick = async () => {
     if (!confirm(T('আপনার মতামত ও ছবি একেবারে মুছে যাবে। মুছবেন?', 'Your feedback and picture will be deleted for good. Delete them?'))) return
     remove.disabled = true
-    try { await api('rpc/delete_my_site_review', { p_key: store.get() }); store.set(''); fill(null); tell(T('আপনার মতামত মুছে ফেলা হয়েছে।', 'Your feedback has been deleted.')); await showAll(page) } catch { tell(T('মোছা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।', 'It was not deleted. Check the internet and try again.'), true) } finally { remove.disabled = false }
+    try { await api('rpc/delete_my_site_review', { p_key: store.get() }); store.set(''); await loadOwn(); fill(null); tell(T('আপনার মতামত মুছে ফেলা হয়েছে। চাইলে নতুন করে আবার দিতে পারেন।', 'Your feedback has been deleted. You can write a new one whenever you like.')); await showAll(page) } catch { tell(T('মোছা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।', 'It was not deleted. Check the internet and try again.'), true) } finally { remove.disabled = false }
   }
   f.onsubmit = async (e) => {
     e.preventDefault()

@@ -135,7 +135,7 @@ export function pages(lang) {
 
 <section id="voices" hidden>
   <div class="wrap voices-head"><div><h2>${T('আপনারা যা বলছেন', 'What people say')}</h2><p class="total"></p></div>
-    <div class="acts"><button type="button" class="btn alt pause" hidden>${T('থামান', 'Pause')}</button><a class="btn" href="${u('/reviews/')}">${T('মতামত দিন', 'Give feedback')}</a></div></div>
+    <div class="acts"><button type="button" class="btn alt pause" hidden>${T('থামান', 'Pause')}</button><a class="btn" href="${u('/reviews/')}" data-own="${T('আপনার মতামত বদলান', 'Edit your feedback')}">${T('মতামত দিন', 'Give feedback')}</a></div></div>
   <div class="strip"><ul class="voices"><li class="note">${T('এখনো কেউ মন্তব্য লেখেননি। প্রথমটি আপনার হোক।', 'No comments yet. Yours can be the first.')}</li></ul></div>
 </section>
 
@@ -341,7 +341,7 @@ ${film}
     body: `
 <div id="reviews">
 <section class="wrap split feedback">
-  <div><h1>${T('কেমন লাগল, জানান', 'Tell us what you think')}</h1><p class="total" aria-live="polite"></p>
+  <div><h1 data-own="${T('আপনার মতামত বদলান', 'Edit your feedback')}">${T('কেমন লাগল, জানান', 'Tell us what you think')}</h1><p class="total" aria-live="polite"></p>
     <p class="lead">${T('ভালো লাগা, সমস্যা, পরামর্শ, যা খুশি লিখুন। শুধু রেটিং বা শুধু মন্তব্য দিলেও চলবে। অ্যাকাউন্ট লাগে না। এই ব্রাউজার থেকে একটি মতামত দেওয়া যায়, পরে এখানেই বদলাতে বা মুছতে পারবেন।', 'What you liked, what went wrong, what you would like to see. A rating alone or a comment alone is fine. No account needed. Each browser can leave one, and you can change or delete it here later.')}</p>
     <p class="note">${T('আপনার নাম ও মন্তব্য সবাই দেখতে পাবেন, তাই ফোন নম্বর বা ঠিকানা লিখবেন না। ছবিও সঙ্গে সঙ্গে দেখা যায়। ছবিতে অন্য কেউ থাকলে আগে তাঁর অনুমতি নিন। গালি, বিজ্ঞাপন, অপ্রাসঙ্গিক লেখা ও ছবি সরিয়ে দেওয়া হয়। সমালোচনা করতে পারেন, সেটা সরানো হয় না।', 'Your name and comment are public, so leave out phone numbers and addresses. Pictures are public at once too. If someone else is in the picture, ask them first. Abuse, adverts and unrelated text or pictures are removed. Criticism is welcome and stays.')}</p></div>
   <form id="review-form" class="sheet" novalidate>
