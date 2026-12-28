@@ -155,7 +155,8 @@ function list() {
   const waiting = reviews.filter(waits).length
   $('waiting').textContent = waiting.toLocaleString(T('bn-BD', 'en-GB')); $('waiting').hidden = !waiting
   const unpaid = money.waiting(); $('unpaid').textContent = unpaid.toLocaleString(T('bn-BD', 'en-GB')); $('unpaid').hidden = !unpaid
-  $('add').hidden = ['review', 'log', 'payment', 'booking', 'money'].includes(tab); $('money').hidden = true; $('tip').hidden = true; $('rule').hidden = tab !== 'review'
+  const owed = money.owed(); $('owed').textContent = owed.toLocaleString(T('bn-BD', 'en-GB')); $('owed').hidden = !owed
+  $('add').hidden = ['review', 'log', 'payment', 'booking', 'refund', 'money'].includes(tab); $('money').hidden = true; $('tip').hidden = true; $('rule').hidden = tab !== 'review'
   $('tab-title').textContent = document.querySelector(`[data-tab=${tab}]`).firstChild.textContent
   if (panel(tab)) {
     $('posts').replaceChildren(...panel(tab).rows(tab)); $('posts').hidden = tab === 'money'
@@ -266,13 +267,15 @@ $('del').onclick = async () => {
 // ---- The apps' part ----
 const apps = appsPanel({ call, T, bangla: () => bn, say, failed, show, leave, setDirty: (on) => { dirty = on }, back: () => list() })
 
+/** A reason or a TrxID is being written in the list: do not draw it again now. */
+const busyTyping = () => !!$('posts').querySelector('.why') || [...$('posts').querySelectorAll('input')].some((x) => x.value)
 // ---- Payments, bookings, and the numbers people pay to ----
 const money = moneyPanel({ call, T, bangla: () => bn, say, failed, show, leave, setDirty: (on) => { dirty = on }, back: () => list() })
 const panel = (t) => [apps, money].find((x) => x.has(t))
 // Coming back to the panel shows what has arrived in the meantime.
 document.addEventListener('visibilitychange', async () => {
   if (document.hidden || !session || view !== 'list' || dirty || document.querySelector('.why')) return
-  try { await money.load('payment'); if (view === 'list' && !dirty && tab !== 'money') list() } catch (e) { if (e.message === 'signed-out') failed(e) }
+  try { await money.load('payment'); if (view === 'list' && !dirty && tab !== 'money' && !busyTyping()) list() } catch (e) { if (e.message === 'signed-out') failed(e) }
 })
 
 // ---- As an app on the phone ----
@@ -286,6 +289,7 @@ speak()
 async function start() {
   // The link in the email opens the comments, also after signing in.
   if (location.hash === '#reviews') box.set('tab', 'review')
+  if (location.hash === '#refunds') box.set('tab', 'refund')
   if (location.hash.startsWith('#payment')) { box.set('tab', 'payment'); box.set('pay', /^#payment=([0-9a-f-]{36})$/.exec(location.hash)?.[1] || '') }
   money.open(box.get('pay') || '')
   if (box.get('tab')) tab = box.get('tab')
