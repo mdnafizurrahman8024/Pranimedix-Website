@@ -11,7 +11,7 @@ import { DB } from './src/posts.js'
 const root = path.dirname(fileURLToPath(import.meta.url))
 const dist = path.join(root, 'dist')
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8')
-const v = createHash('sha1').update(read('src/styles.css') + read('src/site.js') + read('src/academy.js') + read('src/posts.js') + read('src/reviews.js') + read('src/places.js') + read('src/admin.js') + read('src/admin-apps.js') + read('src/training-rules.js') + read('src/thanas.js') + read('src/admin.css')).digest('hex').slice(0, 8)
+const v = createHash('sha1').update(read('src/styles.css') + read('src/site.js') + read('src/academy.js') + read('src/posts.js') + read('src/reviews.js') + read('src/places.js') + read('src/admin.js') + read('src/admin-apps.js') + read('src/admin-payments.js') + read('src/training-rules.js') + read('src/thanas.js') + read('src/admin.css')).digest('hex').slice(0, 8)
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 const at = (lang, p) => (lang === 'bn' ? p : '/en' + p)
 
@@ -81,7 +81,7 @@ export function build() {
   // The same address as in the page, or the browser would run posts.js twice.
   fs.writeFileSync(path.join(dist, 'reviews.js'), read('src/reviews.js').replace("'/posts.js'", `'/posts.js?v=${v}'`).replace("'/places.js'", `'/places.js?v=${v}'`))
   fs.mkdirSync(path.join(dist, 'admin'))
-  for (const f of ['admin.js', 'admin-apps.js', 'admin.css']) fs.copyFileSync(path.join(root, 'src', f), path.join(dist, 'admin', f))
+  for (const f of ['admin.js', 'admin-apps.js', 'admin-payments.js', 'admin.css']) fs.copyFileSync(path.join(root, 'src', f), path.join(dist, 'admin', f))
   fs.writeFileSync(path.join(dist, 'admin/index.html'), read('src/admin.html').replaceAll('%V%', v).replaceAll('%DB%', DB))
   fs.writeFileSync(path.join(dist, 'admin/manifest.json'), JSON.stringify({
     id: '/admin/', name: 'PraniMedix অ্যাডমিন', short_name: 'PM অ্যাডমিন', description: 'PraniMedix-এর অ্যাপ ও ওয়েবসাইট সামলানোর প্যানেল', lang: 'bn',

@@ -1,6 +1,7 @@
 // Admin panel. Who may write is decided by the database (is_site_editor and row level security), not by this page.
 import { DB, KEY, imageUrl, safeLink, readPost } from '/posts.js'
 import { appsPanel } from '/admin/admin-apps.js'
+import { moneyPanel } from '/admin/admin-payments.js'
 
 try { const t = localStorage.getItem('pranimedix-theme'); if (t) document.documentElement.dataset.theme = t } catch { /* follow the device */ }
 if (top !== self) throw new Error('not inside another page')
@@ -34,12 +35,13 @@ $('lang').onclick = () => {
   if (view === 'edit') { $('label').value = label[T('label_bn', 'label_en')]; hint(); heading() }
   if (view === 'list') list()
   apps.relabel(view)
+  if (view === 'list') money.relabel()
   if (said) say(...said)
 }
 
 const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
 let label = null // the open post's type in both languages
-let session = null, posts = [], reviews = [], tab = 'training', view = 'login', open = null, picked = null, removed = false, dirty = false
+let session = null, posts = [], reviews = [], tab = 'payment', view = 'login', open = null, picked = null, removed = false, dirty = false
 const show = (id) => { view = id; for (const s of ['login', 'list', 'edit', 'training', 'people', 'notice']) $(s).hidden = s !== id; $('out').hidden = id === 'login'; $('phone').hidden = installed || !['login', 'list'].includes(id) }
 let said = null // the message on screen, as [Bangla, English, is it a problem]
 const say = (text, english, bad) => {
@@ -81,7 +83,7 @@ async function call(path, { method = 'GET', body, headers } = {}) {
 }
 async function signOut() {
   if (session) await fetch(`${DB}/auth/v1/logout?scope=local`, { method: 'POST', headers: { apikey: KEY, authorization: `Bearer ${session.token}` } }).catch(() => {})
-  keep(null); posts = []; reviews = []; apps.clear(); dirty = false; show('login')
+  keep(null); posts = []; reviews = []; apps.clear(); money.clear(); dirty = false; show('login')
 }
 $('out').onclick = () => { if (leave()) signOut().then(() => say('সাইন আউট হয়েছে।', 'You are signed out.')) }
 const failed = (e, what, english) => {
@@ -92,7 +94,8 @@ const failed = (e, what, english) => {
 // ---- List ----
 async function load() {
   posts = await call('/rest/v1/site_posts?select=*&order=event_date.desc,created_at.desc&limit=500')
-  if (apps.has(tab)) await apps.load(tab)
+  await money.load('payment')
+  if (tab !== 'payment') await panel(tab)?.load(tab)
   await loadReviews().catch((e) => { if (e.message === 'signed-out') throw e; reviews = []; console.warn('comments', e) })
   list()
 }
@@ -151,9 +154,15 @@ function list() {
   for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed', b.dataset.tab === tab)
   const waiting = reviews.filter(waits).length
   $('waiting').textContent = waiting.toLocaleString(T('bn-BD', 'en-GB')); $('waiting').hidden = !waiting
-  $('add').hidden = tab === 'review' || tab === 'log'; $('rule').hidden = tab !== 'review'
+  const unpaid = money.waiting(); $('unpaid').textContent = unpaid.toLocaleString(T('bn-BD', 'en-GB')); $('unpaid').hidden = !unpaid
+  $('add').hidden = ['review', 'log', 'payment', 'booking', 'money'].includes(tab); $('money').hidden = true; $('tip').hidden = true; $('rule').hidden = tab !== 'review'
   $('tab-title').textContent = document.querySelector(`[data-tab=${tab}]`).firstChild.textContent
-  if (apps.has(tab)) { $('posts').replaceChildren(...apps.rows(tab)); return show('list') }
+  if (panel(tab)) {
+    $('posts').replaceChildren(...panel(tab).rows(tab)); $('posts').hidden = tab === 'money'
+    const tip = panel(tab).note?.(tab); $('tip').textContent = tip || ''; $('tip').hidden = !tip
+    show('list'); return money.shown()
+  }
+  $('posts').hidden = false
   if (tab === 'review') {
     $('posts').replaceChildren(...reviews.map(reviewRow))
     if (!reviews.length) { const li = document.createElement('li'); li.className = 'note'; li.textContent = T('এখনো কোনো মতামত আসেনি।', 'No feedback yet.'); $('posts').append(li) }
@@ -170,10 +179,11 @@ function list() {
   show('list')
 }
 for (const b of document.querySelectorAll('[data-tab]')) b.onclick = async () => {
-  tab = b.dataset.tab; box.set('tab', ''); say(); list()
-  if (!apps.has(tab)) return
+  if (!leave()) return
+  dirty = false; tab = b.dataset.tab; box.set('tab', ''); say(); list()
+  if (!panel(tab)) return
   const mine = tab
-  try { await apps.load(mine); if (tab === mine && view === 'list') list() } catch (e) { failed(e, 'তালিকা আনা যায়নি।', 'The list could not be loaded.') }
+  try { await panel(mine).load(mine); if (tab === mine && view === 'list') list() } catch (e) { failed(e, 'তালিকা আনা যায়নি।', 'The list could not be loaded.') }
 }
 
 // ---- Editor ----
@@ -256,6 +266,15 @@ $('del').onclick = async () => {
 // ---- The apps' part ----
 const apps = appsPanel({ call, T, bangla: () => bn, say, failed, show, leave, setDirty: (on) => { dirty = on }, back: () => list() })
 
+// ---- Payments, bookings, and the numbers people pay to ----
+const money = moneyPanel({ call, T, bangla: () => bn, say, failed, show, leave, setDirty: (on) => { dirty = on }, back: () => list() })
+const panel = (t) => [apps, money].find((x) => x.has(t))
+// Coming back to the panel shows what has arrived in the meantime.
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden || !session || view !== 'list' || dirty || document.querySelector('.why')) return
+  try { await money.load('payment'); if (view === 'list' && !dirty && tab !== 'money') list() } catch (e) { if (e.message === 'signed-out') failed(e) }
+})
+
 // ---- As an app on the phone ----
 let offer = null
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); offer = e; $('install').hidden = false; $('phone').open = true })
@@ -267,6 +286,8 @@ speak()
 async function start() {
   // The link in the email opens the comments, also after signing in.
   if (location.hash === '#reviews') box.set('tab', 'review')
+  if (location.hash.startsWith('#payment')) { box.set('tab', 'payment'); box.set('pay', /^#payment=([0-9a-f-]{36})$/.exec(location.hash)?.[1] || '') }
+  money.open(box.get('pay') || '')
   if (box.get('tab')) tab = box.get('tab')
   const q = new URLSearchParams(location.search), code = q.get('code'), error = q.get('error')
   if (code || error) history.replaceState(null, '', '/admin/')
@@ -274,6 +295,7 @@ async function start() {
     if (code && box.get('verifier')) { const secret = box.get('verifier'); box.set('verifier', ''); await token('pkce', { auth_code: code, code_verifier: secret }) } else session = JSON.parse(box.get('session') || 'null')
     if (!session) { show('login'); return error ? say('সাইন ইন হয়নি। আবার চেষ্টা করুন।', 'The sign-in did not finish. Please try again.', true) : undefined }
     if (!(await call('/rest/v1/rpc/is_site_editor', { method: 'POST', body: {} }))) { await signOut(); return say('এই অ্যাকাউন্টের অনুমতি নেই। pranimedix@gmail.com দিয়ে সাইন ইন করুন।', 'This account has no permission. Sign in with pranimedix@gmail.com.', true) }
+    box.set('pay', '')
     await load()
   } catch (e) { show('login'); failed(e, 'প্যানেল খোলা যায়নি।', 'The panel could not be opened.') }
 }

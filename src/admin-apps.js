@@ -16,9 +16,10 @@ const WRONG = {
   trErrDate: ['সামনের একটি তারিখ ও সময় দিন।', 'Give a date and time that are still to come.'], trErrHours: ['সময়কাল ঘণ্টায় লিখুন, যেমন ১.৫।', 'Write the length in hours, such as 1.5.'], trErrDeadline: ['নিবন্ধনের শেষ দিন আজ থেকে শুরুর দিনের মধ্যে হবে।', 'The last day must be between today and the start.'], trErrFee: ['ফি শূন্য থেকে ১,০০,০০০ টাকা।', 'The fee is 0 to 100,000 taka.'],
 }
 const REFUSED = { not_allowed: ['এই অ্যাকাউন্টের অনুমতি নেই।', 'This account has no permission.'], past: WRONG.trErrDate, invalid: ['কোনো একটি ঘরের লেখা ঠিক নেই। দেখে আবার দিন।', 'Something in the form is not right. Please check it.'], not_found: ['লেখাটি আর নেই।', 'It is no longer there.'] }
-const ITEM = { training_events: ['প্রশিক্ষণ', 'Training'], govt_notices: ['বিজ্ঞপ্তি', 'Notice'], site_posts: ['ওয়েবসাইটের লেখা', 'Website post'] }
+const ITEM = { telemedicine_payments: ['পেমেন্ট', 'Payment'], consult_bookings: ['বুকিং', 'Booking'], payment_settings: ['পেমেন্টের নম্বর ও ফি', 'Payment numbers and fee'], training_events: ['প্রশিক্ষণ', 'Training'], govt_notices: ['বিজ্ঞপ্তি', 'Notice'], site_posts: ['ওয়েবসাইটের লেখা', 'Website post'] }
+const STATE = { verified: ['অনুমোদন', 'approved'], failed: ['বাতিল', 'refused'], cancelled: ['বাতিল', 'cancelled'] }
 const DID = { insert: ['যোগ', 'added'], update: ['বদল', 'changed'], delete: ['মোছা', 'deleted'] }
-const FIELD = { title_bn: ['শিরোনাম', 'title'], details_bn: ['বিস্তারিত', 'details'], body_bn: ['লেখা', 'text'], starts_at: ['সময়', 'time'], status: ['অবস্থা', 'status'], is_active: ['দেখানো', 'shown'], published: ['দেখানো', 'shown'], fee_bdt: ['ফি', 'fee'], join_url: ['যোগ দেওয়ার লিংক', 'joining link'], audience: ['কাদের জন্য', 'audience'], severity: ['গুরুত্ব', 'importance'] }
+const FIELD = { bkash: ['bKash', 'bKash'], nagad: ['Nagad', 'Nagad'], rocket: ['Rocket', 'Rocket'], bank: ['ব্যাংক', 'bank'], account_name: ['অ্যাকাউন্টের নাম', 'account name'], consultation_fee_bdt: ['ফি', 'fee'], title_bn: ['শিরোনাম', 'title'], details_bn: ['বিস্তারিত', 'details'], body_bn: ['লেখা', 'text'], starts_at: ['সময়', 'time'], status: ['অবস্থা', 'status'], is_active: ['দেখানো', 'shown'], published: ['দেখানো', 'shown'], fee_bdt: ['ফি', 'fee'], join_url: ['যোগ দেওয়ার লিংক', 'joining link'], audience: ['কাদের জন্য', 'audience'], severity: ['গুরুত্ব', 'importance'] }
 const FIELDS = ['title_bn', 'title_en', 'details_bn', 'details_en', 'organizer', 'contact_phone', 'date', 'time', 'hours', 'register_date', 'fee_bdt', 'venue', 'join_url', 'registration_url']
 const NOTICE = ['title_bn', 'title_en', 'body_bn', 'body_en', 'authority', 'circular_url']
 
@@ -45,8 +46,8 @@ export function appsPanel({ call, T, bangla, say, failed, show, setDirty, leave,
     notice: () => (notices.length ? notices.map((n) => row(day(n.created_at), (bangla() ? n.title_bn : n.title_en) || n.title_en, n.is_active ? T(`অ্যাপে আছে · ${T(...SEVERITY[n.severity])}`, `In the apps · ${T(...SEVERITY[n.severity])}`) : T('খসড়া', 'Draft'), !n.is_active, () => editNotice(n)))
       : empty(T('এখনো কোনো বিজ্ঞপ্তি নেই।', 'No notices yet.'))),
     log: () => (log.length ? log.map((x) => {
-      const li = el('li', 'rev'), changed = Object.keys(x.after || {}).filter((k) => FIELD[k]).map((k) => T(...FIELD[k]))
-      li.append(el('p', 'd', [day(x.at), x.who || T('সরাসরি ডাটাবেস থেকে', 'straight from the database')].join(' · ')), el('p', 't', `${T(...ITEM[x.item] || [x.item, x.item])}: ${x.title}`), el('p', 's', T(...DID[x.action]) + (changed.length ? ` (${[...new Set(changed)].join(', ')})` : '')))
+      const li = el('li', 'rev'), changed = Object.keys(x.after || {}).filter((k) => FIELD[k] && JSON.stringify(x.before?.[k]) !== JSON.stringify(x.after[k])).map((k) => T(...FIELD[k]))
+      li.append(el('p', 'd', [day(x.at), x.who || T('সরাসরি ডাটাবেস থেকে', 'straight from the database')].join(' · ')), el('p', 't', [T(...ITEM[x.item] || [x.item, x.item]), x.title].filter(Boolean).join(': ')), el('p', 's', T(...(STATE[x.after?.status] && x.item !== 'training_events' ? STATE[x.after.status] : DID[x.action])) + (x.after?.note ? `: ${x.after.note}` : changed.length ? ` (${[...new Set(changed)].join(', ')})` : '')))
       return li
     }) : empty(T('এখনো কোনো বদলের রেকর্ড নেই।', 'No changes have been recorded yet.'))),
   }
@@ -187,6 +188,7 @@ export function appsPanel({ call, T, bangla, say, failed, show, setDirty, leave,
 
   return {
     has: (tab) => tab in views,
+    note: () => '',
     load,
     rows: (tab) => views[tab](),
     add: (tab) => (tab === 'training' ? editTraining(null) : editNotice(null)),

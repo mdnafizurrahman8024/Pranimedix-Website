@@ -27,20 +27,35 @@
   <p id="say" class="say" role="status" hidden></p>
 
   <section id="login" hidden>
-    <p class="lead" data-en="Trainings and notices of the apps, news on the website and visitors' comments are managed here. Only pranimedix@gmail.com can sign in.">অ্যাপের প্রশিক্ষণ ও বিজ্ঞপ্তি, ওয়েবসাইটের খবর আর দর্শনার্থীদের মন্তব্য এখান থেকে সামলানো যায়। শুধু pranimedix@gmail.com দিয়ে ঢোকা যায়।</p>
+    <p class="lead" data-en="Trainings and notices of the apps, payments, bookings, news on the website and visitors' comments are managed here. Only pranimedix@gmail.com can sign in.">অ্যাপের প্রশিক্ষণ ও বিজ্ঞপ্তি, ওয়েবসাইটের খবর আর দর্শনার্থীদের মন্তব্য, পেমেন্ট ও বুকিং এখান থেকে সামলানো যায়। শুধু pranimedix@gmail.com দিয়ে ঢোকা যায়।</p>
     <label class="check"><input type="checkbox" id="stay"><span data-en="Keep me signed in on this device. Tick this only on your own phone or computer.">এই ডিভাইসে সাইন ইন করা থাকুক। শুধু নিজের ফোন বা কম্পিউটারে টিক দিন।</span></label>
     <div class="acts"><button type="button" class="btn" id="google" data-en="Sign in with Google">Google দিয়ে সাইন ইন</button></div>
   </section>
 
   <section id="list" hidden>
     <nav class="lists" aria-label="কোন তালিকা" data-en-label="Which list">
+      <div><span class="d" data-en="Money and bookings">টাকা ও বুকিং</span><div class="seg"><button type="button" data-tab="payment"><span data-en="Payments">পেমেন্ট</span><b id="unpaid" class="count" hidden></b></button><button type="button" data-tab="booking" data-en="Bookings">বুকিং</button><button type="button" data-tab="money" data-en="Numbers and fee">নম্বর ও ফি</button></div></div>
       <div><span class="d" lang="en">PoultryMedix</span><div class="seg"><button type="button" data-tab="training" data-en="Trainings">প্রশিক্ষণ</button><button type="button" data-tab="notice" data-en="Notices">বিজ্ঞপ্তি</button></div></div>
       <div><span class="d" data-en="Website">ওয়েবসাইট</span><div class="seg"><button type="button" data-tab="activity" data-en="News and activities">খবর ও কার্যক্রম</button><button type="button" data-tab="update" data-en="App updates">অ্যাপের আপডেট</button><button type="button" data-tab="review"><span data-en="Feedback">মতামত</span><b id="waiting" class="count" hidden></b></button></div></div>
       <div><span class="d" data-en="Safety">নিরাপত্তা</span><div class="seg"><button type="button" data-tab="log" data-en="Record of changes">বদলের রেকর্ড</button></div></div>
     </nav>
     <div class="row"><h2 id="tab-title"></h2><button type="button" class="btn" id="add" data-en="Add new">নতুন যোগ করুন</button></div>
     <p id="rule" class="note" hidden data-en="New comments appear on the site at once. Abuse, links, phone numbers and adverts wait here until you decide. Pictures appear at once; take down any that do not belong.">নতুন মন্তব্য সঙ্গে সঙ্গে সাইটে দেখায়। গালি, লিংক, ফোন নম্বর বা বিজ্ঞাপন থাকলে আপনার সিদ্ধান্তের জন্য এখানে আটকে থাকে। ছবি সঙ্গে সঙ্গে দেখায়, খারাপ কিছু পেলে এখান থেকে সরান।</p>
+    <p id="tip" class="note" hidden></p>
     <ul id="posts" class="posts"></ul>
+  <form id="money" hidden novalidate>
+    <p class="note" data-en="People see these when they pay. Leave a box empty to hide that way of paying. You get an email whenever these change.">টাকা দেওয়ার সময় সবাই এগুলো দেখেন। কোনো ঘর ফাঁকা রাখলে সেই মাধ্যম দেখানো হবে না। এগুলো বদলালে আপনার কাছে ইমেইল যায়।</p>
+    <div class="two">
+      <div><label for="m_bkash" data-en="bKash number (Send Money)">bKash নম্বর (Send Money)</label><input id="m_bkash" inputmode="tel" maxlength="20" autocomplete="off" placeholder="01XXXXXXXXX"></div>
+      <div><label for="m_nagad" data-en="Nagad number (Send Money)">Nagad নম্বর (Send Money)</label><input id="m_nagad" inputmode="tel" maxlength="20" autocomplete="off" placeholder="01XXXXXXXXX"></div>
+      <div><label for="m_rocket" data-en="Rocket number">Rocket নম্বর</label><input id="m_rocket" inputmode="tel" maxlength="20" autocomplete="off" placeholder="01XXXXXXXXXX"></div>
+      <div><label for="m_account_name" data-en="Account name">অ্যাকাউন্টের নাম</label><input id="m_account_name" maxlength="120" autocomplete="off"></div>
+      <div><label for="m_bank" data-en="Bank: name, branch, account name and number">ব্যাংক: নাম, শাখা, হিসাবের নাম ও নম্বর</label><input id="m_bank" maxlength="240" autocomplete="off"></div>
+      <div><label for="m_consultation_fee_bdt" data-en="Consultation fee in taka">পরামর্শের ফি, টাকা</label><input id="m_consultation_fee_bdt" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+    </div>
+    <p class="note" data-en="Never write a PIN, OTP or password here.">এখানে কখনো পিন, ওটিপি বা পাসওয়ার্ড লিখবেন না।</p>
+    <div class="acts"><button type="submit" class="btn" data-en="Save">সেভ করুন</button><button type="button" class="btn alt" id="m_back" data-en="Undo my changes">বদল ফিরিয়ে নিন</button></div>
+  </form>
   </section>
 
   <form id="edit" hidden novalidate>
