@@ -1,5 +1,6 @@
 // Admin panel. Who may write is decided by the database (is_site_editor and row level security), not by this page.
 import { DB, KEY, imageUrl, safeLink, readPost } from '/posts.js'
+import { appsPanel } from '/admin/admin-apps.js'
 
 try { const t = localStorage.getItem('pranimedix-theme'); if (t) document.documentElement.dataset.theme = t } catch { /* follow the device */ }
 if (top !== self) throw new Error('not inside another page')
@@ -32,12 +33,14 @@ $('lang').onclick = () => {
   speak()
   if (view === 'edit') { $('label').value = label[T('label_bn', 'label_en')]; hint(); heading() }
   if (view === 'list') list()
+  apps.relabel(view)
   if (said) say(...said)
 }
 
+const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
 let label = null // the open post's type in both languages
-let session = null, posts = [], reviews = [], tab = 'activity', view = 'login', open = null, picked = null, removed = false, dirty = false
-const show = (id) => { view = id; for (const s of ['login', 'list', 'edit']) $(s).hidden = s !== id; $('out').hidden = id === 'login' }
+let session = null, posts = [], reviews = [], tab = 'training', view = 'login', open = null, picked = null, removed = false, dirty = false
+const show = (id) => { view = id; for (const s of ['login', 'list', 'edit', 'training', 'people', 'notice']) $(s).hidden = s !== id; $('out').hidden = id === 'login'; $('phone').hidden = installed || !['login', 'list'].includes(id) }
 let said = null // the message on screen, as [Bangla, English, is it a problem]
 const say = (text, english, bad) => {
   said = text ? [text, english, bad] : null
@@ -45,8 +48,14 @@ const say = (text, english, bad) => {
   if (said) $('say').scrollIntoView({ block: 'nearest' })
 }
 
-// ---- Sign in with Google (PKCE). The session lasts until this tab is closed. ----
-const box = { get: (k) => sessionStorage.getItem('pm-admin-' + k), set: (k, v) => (v ? sessionStorage.setItem('pm-admin-' + k, v) : sessionStorage.removeItem('pm-admin-' + k)) }
+// ---- Sign in with Google (PKCE). The session lasts until this tab is closed, or on this device when "stay" is ticked. ----
+const staying = () => { try { return localStorage.getItem('pm-admin-stay') === '1' } catch { return false } }
+const box = {
+  get: (k) => (staying() ? localStorage : sessionStorage).getItem('pm-admin-' + k),
+  set: (k, v) => { const s = staying() ? localStorage : sessionStorage; if (v) s.setItem('pm-admin-' + k, v); else for (const x of [sessionStorage, localStorage]) x.removeItem('pm-admin-' + k) },
+}
+$('stay').checked = staying()
+$('stay').onchange = () => { try { if ($('stay').checked) localStorage.setItem('pm-admin-stay', '1'); else for (const k of ['stay', 'session', 'verifier']) localStorage.removeItem('pm-admin-' + k) } catch { $('stay').checked = false } }
 const b64 = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 $('google').onclick = async () => {
   const secret = b64(crypto.getRandomValues(new Uint8Array(48)))
@@ -72,7 +81,7 @@ async function call(path, { method = 'GET', body, headers } = {}) {
 }
 async function signOut() {
   if (session) await fetch(`${DB}/auth/v1/logout?scope=local`, { method: 'POST', headers: { apikey: KEY, authorization: `Bearer ${session.token}` } }).catch(() => {})
-  keep(null); posts = []; reviews = []; dirty = false; show('login')
+  keep(null); posts = []; reviews = []; apps.clear(); dirty = false; show('login')
 }
 $('out').onclick = () => { if (leave()) signOut().then(() => say('সাইন আউট হয়েছে।', 'You are signed out.')) }
 const failed = (e, what, english) => {
@@ -83,6 +92,7 @@ const failed = (e, what, english) => {
 // ---- List ----
 async function load() {
   posts = await call('/rest/v1/site_posts?select=*&order=event_date.desc,created_at.desc&limit=500')
+  if (apps.has(tab)) await apps.load(tab)
   await loadReviews().catch((e) => { if (e.message === 'signed-out') throw e; reviews = []; console.warn('comments', e) })
   list()
 }
@@ -141,7 +151,9 @@ function list() {
   for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed', b.dataset.tab === tab)
   const waiting = reviews.filter(waits).length
   $('waiting').textContent = waiting.toLocaleString(T('bn-BD', 'en-GB')); $('waiting').hidden = !waiting
-  $('add').hidden = tab === 'review'; $('rule').hidden = tab !== 'review'
+  $('add').hidden = tab === 'review' || tab === 'log'; $('rule').hidden = tab !== 'review'
+  $('tab-title').textContent = document.querySelector(`[data-tab=${tab}]`).firstChild.textContent
+  if (apps.has(tab)) { $('posts').replaceChildren(...apps.rows(tab)); return show('list') }
   if (tab === 'review') {
     $('posts').replaceChildren(...reviews.map(reviewRow))
     if (!reviews.length) { const li = document.createElement('li'); li.className = 'note'; li.textContent = T('এখনো কোনো মতামত আসেনি।', 'No feedback yet.'); $('posts').append(li) }
@@ -157,7 +169,12 @@ function list() {
   if (!rows.length) { const li = document.createElement('li'); li.className = 'note'; li.textContent = T('এখানে এখনো কিছু লেখা হয়নি।', 'Nothing has been written here yet.'); $('posts').append(li) }
   show('list')
 }
-for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { tab = b.dataset.tab; box.set('tab', ''); say(); list() }
+for (const b of document.querySelectorAll('[data-tab]')) b.onclick = async () => {
+  tab = b.dataset.tab; box.set('tab', ''); say(); list()
+  if (!apps.has(tab)) return
+  const mine = tab
+  try { await apps.load(mine); if (tab === mine && view === 'list') list() } catch (e) { failed(e, 'তালিকা আনা যায়নি।', 'The list could not be loaded.') }
+}
 
 // ---- Editor ----
 const section = () => document.querySelector('[name=section]:checked').value
@@ -180,7 +197,7 @@ function edit(p) {
   dirty = false; show('edit'); scrollTo(0, 0); $('title_bn').focus({ preventScroll: true })
 }
 const leave = () => !dirty || confirm(T('যা লিখেছেন তা সেভ হয়নি। তবু বের হবেন?', 'What you wrote is not saved. Leave anyway?'))
-$('add').onclick = () => edit(null)
+$('add').onclick = () => (apps.has(tab) ? apps.add(tab) : edit(null))
 $('cancel').onclick = () => { if (leave()) { dirty = false; say(); list() } }
 $('edit').oninput = () => { dirty = true; hint() }
 addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault() })
@@ -235,6 +252,15 @@ $('del').onclick = async () => {
     drop(open.image); dirty = false; await load(); say('মুছে ফেলা হয়েছে।', 'Deleted.')
   } catch (err) { failed(err, 'মোছা যায়নি।', 'Not deleted.') } finally { busy(false) }
 }
+
+// ---- The apps' part ----
+const apps = appsPanel({ call, T, bangla: () => bn, say, failed, show, leave, setDirty: (on) => { dirty = on }, back: () => list() })
+
+// ---- As an app on the phone ----
+let offer = null
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); offer = e; $('install').hidden = false; $('phone').open = true })
+addEventListener('appinstalled', () => { offer = null; $('install').hidden = true; say('ফোনে নামানো হয়েছে। হোম স্ক্রিন থেকে খুলুন।', 'Installed. Open it from the home screen.') })
+$('install').onclick = async () => { if (!offer) return; offer.prompt(); await offer.userChoice; offer = null; $('install').hidden = true }
 
 // ---- Start ----
 speak()

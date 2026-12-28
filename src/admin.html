@@ -4,10 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data: %DB%; connect-src %DB%; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data: %DB%; connect-src %DB%; manifest-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <title>অ্যাডমিন | PraniMedix</title>
 <link rel="icon" href="/img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="manifest" href="/admin/manifest.json">
+<meta name="theme-color" content="#dfeadb">
+<meta name="apple-mobile-web-app-title" content="PM অ্যাডমিন">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="/styles.css?v=%V%">
 <link rel="stylesheet" href="/admin/admin.css?v=%V%">
@@ -23,12 +27,18 @@
   <p id="say" class="say" role="status" hidden></p>
 
   <section id="login" hidden>
-    <p class="lead" data-en="News, activities and app updates are written here, and visitors' comments are managed here. Only pranimedix@gmail.com can sign in.">খবর, কার্যক্রম ও অ্যাপের আপডেট এখান থেকে লেখা হয়, দর্শনার্থীদের মন্তব্যও এখান থেকে সামলানো যায়। শুধু pranimedix@gmail.com দিয়ে ঢোকা যায়।</p>
+    <p class="lead" data-en="Trainings and notices of the apps, news on the website and visitors' comments are managed here. Only pranimedix@gmail.com can sign in.">অ্যাপের প্রশিক্ষণ ও বিজ্ঞপ্তি, ওয়েবসাইটের খবর আর দর্শনার্থীদের মন্তব্য এখান থেকে সামলানো যায়। শুধু pranimedix@gmail.com দিয়ে ঢোকা যায়।</p>
+    <label class="check"><input type="checkbox" id="stay"><span data-en="Keep me signed in on this device. Tick this only on your own phone or computer.">এই ডিভাইসে সাইন ইন করা থাকুক। শুধু নিজের ফোন বা কম্পিউটারে টিক দিন।</span></label>
     <div class="acts"><button type="button" class="btn" id="google" data-en="Sign in with Google">Google দিয়ে সাইন ইন</button></div>
   </section>
 
   <section id="list" hidden>
-    <div class="row"><div class="seg" role="group" aria-label="কোন তালিকা" data-en-label="Which list"><button type="button" data-tab="activity" data-en="News and activities">খবর ও কার্যক্রম</button><button type="button" data-tab="update" data-en="App updates">অ্যাপের আপডেট</button><button type="button" data-tab="review"><span data-en="Feedback">মতামত</span><b id="waiting" class="count" hidden></b></button></div><button type="button" class="btn" id="add" data-en="Write new">নতুন লিখুন</button></div>
+    <nav class="lists" aria-label="কোন তালিকা" data-en-label="Which list">
+      <div><span class="d" lang="en">PoultryMedix</span><div class="seg"><button type="button" data-tab="training" data-en="Trainings">প্রশিক্ষণ</button><button type="button" data-tab="notice" data-en="Notices">বিজ্ঞপ্তি</button></div></div>
+      <div><span class="d" data-en="Website">ওয়েবসাইট</span><div class="seg"><button type="button" data-tab="activity" data-en="News and activities">খবর ও কার্যক্রম</button><button type="button" data-tab="update" data-en="App updates">অ্যাপের আপডেট</button><button type="button" data-tab="review"><span data-en="Feedback">মতামত</span><b id="waiting" class="count" hidden></b></button></div></div>
+      <div><span class="d" data-en="Safety">নিরাপত্তা</span><div class="seg"><button type="button" data-tab="log" data-en="Record of changes">বদলের রেকর্ড</button></div></div>
+    </nav>
+    <div class="row"><h2 id="tab-title"></h2><button type="button" class="btn" id="add" data-en="Add new">নতুন যোগ করুন</button></div>
     <p id="rule" class="note" hidden data-en="New comments appear on the site at once. Abuse, links, phone numbers and adverts wait here until you decide. Pictures appear at once; take down any that do not belong.">নতুন মন্তব্য সঙ্গে সঙ্গে সাইটে দেখায়। গালি, লিংক, ফোন নম্বর বা বিজ্ঞাপন থাকলে আপনার সিদ্ধান্তের জন্য এখানে আটকে থাকে। ছবি সঙ্গে সঙ্গে দেখায়, খারাপ কিছু পেলে এখান থেকে সরান।</p>
     <ul id="posts" class="posts"></ul>
   </section>
@@ -62,6 +72,80 @@
     <label class="check"><input type="checkbox" id="published"><span data-en="Show it to everyone on the site. Without the tick it stays a draft.">সাইটে সবাইকে দেখান। টিক না দিলে খসড়া হিসেবে থাকবে।</span></label>
     <div class="acts"><button type="submit" class="btn" id="save" data-en="Save">সেভ করুন</button><button type="button" class="btn alt" id="cancel" data-en="Go back">ফিরে যান</button><button type="button" class="btn alt danger" id="del" data-en="Delete">মুছে ফেলুন</button></div>
   </form>
+
+  <form id="training" hidden novalidate>
+    <h2 id="training-title">নতুন প্রশিক্ষণ</h2>
+    <div class="two">
+      <div><label for="t_kind" data-en="Type">ধরন</label><select id="t_kind" ></select></div>
+      <div><label for="t_organizer" data-en="Organiser">আয়োজক</label><input id="t_organizer" maxlength="120"></div>
+    </div>
+    <fieldset class="plain"><legend data-en="Who it is for">কাদের জন্য</legend>
+      <label class="check"><input type="checkbox" id="t_for_farmer"><span data-en="Farmers">খামারি</span></label>
+      <label class="check"><input type="checkbox" id="t_for_vet_student"><span data-en="Vet students">ভেট শিক্ষার্থী</span></label>
+      <label class="check"><input type="checkbox" id="t_for_intern_vet"><span data-en="Intern vets">ইন্টার্ন ভেট</span></label>
+      <label class="check"><input type="checkbox" id="t_for_reg_vet"><span data-en="Registered vets">রেজিস্টার্ড ভেট</span></label></fieldset>
+    <div class="two">
+      <div><label for="t_title_bn" data-en="Title (Bangla)">শিরোনাম (বাংলা)</label><input id="t_title_bn" maxlength="160"></div>
+      <div><label for="t_title_en" data-en="Title (English)">শিরোনাম (English)</label><input id="t_title_en" maxlength="160" lang="en"></div>
+      <div><label for="t_details_bn" data-en="Details (Bangla)">বিস্তারিত (বাংলা)</label><textarea id="t_details_bn" rows="6" maxlength="4000"></textarea></div>
+      <div><label for="t_details_en" data-en="Details (English)">বিস্তারিত (English)</label><textarea id="t_details_en" rows="6" maxlength="4000" lang="en"></textarea></div>
+    </div>
+    <p class="note" data-en="If the English is left empty, the apps show the Bangla text.">ইংরেজি খালি রাখলে অ্যাপে বাংলা লেখাটিই দেখাবে।</p>
+    <div class="two">
+      <div><label for="t_date" data-en="Date">তারিখ</label><input id="t_date" type="date"></div>
+      <div><label for="t_time" data-en="Start time">শুরুর সময়</label><input id="t_time" type="time"></div>
+      <div><label for="t_hours" data-en="How many hours">কত ঘণ্টা</label><input id="t_hours" inputmode="decimal" maxlength="6"></div>
+      <div><label for="t_register_date" data-en="Last day to register (optional)">নিবন্ধনের শেষ দিন (না দিলেও চলে)</label><input id="t_register_date" type="date"></div>
+      <div><label for="t_fee_bdt" data-en="Fee in taka (empty = free)">ফি, টাকা (ফাঁকা = বিনামূল্যে)</label><input id="t_fee_bdt" inputmode="numeric" maxlength="7"></div>
+      <div><label for="t_contact_phone" data-en="Contact phone (optional)">যোগাযোগের ফোন (না দিলেও চলে)</label><input id="t_contact_phone" inputmode="tel" maxlength="20" placeholder="01XXXXXXXXX"></div>
+    </div>
+    <p class="note" data-en="The apps only show the fee. People pay the organiser, not the app.">অ্যাপে ফি শুধু দেখানো হয়। টাকা আয়োজককে দিতে হয়, অ্যাপে নয়।</p>
+    <fieldset class="seg"><legend data-en="Where it takes place">কোথায় হবে</legend>
+      <label><input type="radio" name="mode" value="online" checked><span data-en="Online">অনলাইন</span></label>
+      <label><input type="radio" name="mode" value="offline"><span data-en="At a venue">সরাসরি উপস্থিত</span></label></fieldset>
+    <div id="t_online" class="two">
+      <div><label for="t_join_url" data-en="Joining link (only registered people see it)">যোগ দেওয়ার লিংক (শুধু নিবন্ধিতরা দেখেন)</label><input id="t_join_url" type="url" maxlength="500" placeholder="https://" lang="en"></div>
+    </div>
+    <div id="t_offline" class="two" hidden>
+      <div><label for="t_venue" data-en="Venue">জায়গা</label><input id="t_venue" maxlength="200"></div>
+      <div><label for="t_district" data-en="District">জেলা</label><select id="t_district" ></select></div>
+      <div><label for="t_upazila" data-en="Upazila or thana">উপজেলা বা থানা</label><select id="t_upazila" ></select></div>
+    </div>
+    <div class="two">
+      <div><label for="t_registration_url" data-en="Outside registration link (optional)">বাইরের নিবন্ধন লিংক (না দিলেও চলে)</label><input id="t_registration_url" type="url" maxlength="500" placeholder="https://" lang="en"></div>
+    </div>
+    <div class="acts"><button type="submit" class="btn" data-en="Save">সেভ করুন</button><button type="button" class="btn alt" id="t_back" data-en="Go back">ফিরে যান</button><button type="button" class="btn alt" id="t_people">কারা নিবন্ধন করেছেন</button><button type="button" class="btn alt danger" id="t_cancel">প্রশিক্ষণ বাতিল করুন</button></div>
+  </form>
+
+  <section id="people" hidden>
+    <h2 id="people-title"></h2>
+    <p class="note" id="people-count"></p>
+    <div class="acts"><button type="button" class="btn" id="csv" data-en="Download the list (Excel)">তালিকা নামান (Excel)</button><button type="button" class="btn alt" id="people-back" data-en="Go back">ফিরে যান</button></div>
+    <ul id="people-list" class="posts"></ul>
+  </section>
+
+  <form id="notice" hidden novalidate>
+    <h2 id="notice-title">নতুন বিজ্ঞপ্তি</h2>
+    <div class="two">
+      <div><label for="n_severity" data-en="Importance">গুরুত্ব</label><select id="n_severity" ></select></div>
+      <div><label for="n_authority" data-en="Whose notice">কার বিজ্ঞপ্তি</label><input id="n_authority" maxlength="120"></div>
+      <div><label for="n_title_bn" data-en="Title (Bangla)">শিরোনাম (বাংলা)</label><input id="n_title_bn" maxlength="240"></div>
+      <div><label for="n_title_en" data-en="Title (English)">শিরোনাম (English)</label><input id="n_title_en" maxlength="240" lang="en"></div>
+      <div><label for="n_body_bn" data-en="Text (Bangla)">লেখা (বাংলা)</label><textarea id="n_body_bn" rows="6" maxlength="3000"></textarea></div>
+      <div><label for="n_body_en" data-en="Text (English)">লেখা (English)</label><textarea id="n_body_en" rows="6" maxlength="3000" lang="en"></textarea></div>
+      <div><label for="n_circular_url" data-en="Link to the original (optional)">মূল বিজ্ঞপ্তির লিংক (না দিলেও চলে)</label><input id="n_circular_url" type="url" maxlength="600" placeholder="https://" lang="en"></div>
+    </div>
+    <p class="note" data-en="If the English is left empty, the apps show the Bangla text. For a government notice, name the office and give the link.">ইংরেজি খালি রাখলে অ্যাপে বাংলা লেখাটিই দেখাবে। সরকারি বিজ্ঞপ্তি হলে দপ্তরের নাম ও মূল লিংক দিন।</p>
+    <label class="check"><input type="checkbox" id="n_active"><span data-en="Show it in the apps and in notifications. Without the tick it stays a draft.">অ্যাপে ও নোটিফিকেশনে দেখান। টিক না দিলে খসড়া হিসেবে থাকবে।</span></label>
+    <div class="acts"><button type="submit" class="btn" data-en="Save">সেভ করুন</button><button type="button" class="btn alt" id="n_back" data-en="Go back">ফিরে যান</button><button type="button" class="btn alt danger" id="n_del" data-en="Delete">মুছে ফেলুন</button></div>
+  </form>
+
+  <details id="phone" class="keep" hidden>
+    <summary data-en="Put this panel on your phone as an app">ফোনে অ্যাপ হিসেবে নামান</summary>
+    <button type="button" class="btn" id="install" hidden data-en="Install">নামান</button>
+    <p data-en="Android: open this page in Chrome, tap the three dots at the top right, then “Install app” or “Add to Home screen”.">Android: এই পাতাটি Chrome-এ খুলুন, ওপরের ডান কোণের তিন ডটে চাপুন, তারপর “Install app” বা “Add to Home screen” চাপুন।</p>
+    <p data-en="iPhone: open it in Safari, tap Share, then “Add to Home Screen”.">iPhone: Safari-তে খুলুন, Share চাপুন, তারপর “Add to Home Screen” চাপুন।</p>
+  </details>
 </main>
 </body>
 </html>

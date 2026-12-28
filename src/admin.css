@@ -20,3 +20,9 @@ fieldset.seg { display: block; min-width: 0; padding: 0; background: none; } fie
 .posts .rev { padding: 20px 0; border-bottom: 1px solid var(--line-2); } .rev .txt { margin: 6px 0; max-width: 44em; white-space: pre-line; } .rev .acts { margin-top: 14px; } .posts .rev button { display: inline-flex; align-items: center; justify-content: center; width: auto; padding: 4px 18px; border: 0; background: var(--btn); color: var(--btn-ink); } .posts .rev .alt { background: none; color: inherit; } .posts .rev .danger { margin-left: 0; color: var(--accent); }
 @media (max-width: 760px) { .admin .seg { flex-wrap: wrap; } }
 .rev .photo { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; margin: 12px 0; } .rev .photo img { width: 200px; max-height: 240px; min-height: 60px; object-fit: contain; border-radius: 12px; background: var(--raise); }
+.lists { display: flex; flex-wrap: wrap; gap: 20px 28px; margin-top: 32px; } .lists .d { display: block; margin-bottom: 6px; color: var(--ink-3); font-size: 15px; } #tab-title { font-size: 26px; }
+form select { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--ink-3); border-radius: var(--r); background: var(--card); color: var(--ink); font: inherit; } form select:disabled { opacity: .55; }
+fieldset.plain { display: flex; flex-wrap: wrap; gap: 0 28px; margin: 0; padding: 0; border: 0; } fieldset.plain legend { padding: 0; font-weight: 500; }
+.keep { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line-2); } .keep summary { min-height: 44px; display: flex; align-items: center; font-weight: 500; cursor: pointer; } .keep p { margin-top: 10px; max-width: 44em; color: var(--ink-2); } .keep .btn { margin: 8px 0; }
+#people .acts { margin-top: 20px; } #people .note { margin-top: 12px; } form .acts { flex-wrap: wrap; }
+#people h2 { margin-top: 28px; }
