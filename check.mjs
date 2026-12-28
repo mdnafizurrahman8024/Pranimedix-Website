@@ -58,7 +58,7 @@ const csv = peopleCsv([{ name: '=HYPERLINK("x")', phone: '01712345678', role: 'f
 want(csv.includes(`"'=HYPERLINK(""x"")"`) && csv.includes('"=""01712345678"""') && csv.includes('2026-12-28 16:00'), 'list for Excel: ' + csv)
 const ids = new Set([...text['/admin/index.html'].matchAll(/ id="([^"]+)"/g)].map((m) => m[1]))
 for (const f of ['title_bn', 'title_en', 'details_bn', 'details_en', 'organizer', 'contact_phone', 'date', 'time', 'hours', 'register_date', 'fee_bdt', 'venue', 'join_url', 'registration_url', 'kind', 'district', 'upazila']) want(ids.has('t_' + f), 'admin field t_' + f)
-for (const f of ['bkash', 'nagad', 'rocket', 'bank', 'account_name', 'consultation_fee_bdt']) want(ids.has('m_' + f), 'admin field m_' + f)
+for (const f of ['bkash', 'nagad', 'rocket', 'bank', 'account_name', 'consultation_fee_bdt', 'fee_1000_bdt', 'fee_2000_bdt', 'fee_more_bdt']) want(ids.has('m_' + f), 'admin field m_' + f)
 for (const f of ['admin.js', 'admin-apps.js', 'admin-payments.js']) for (const [, id] of fs.readFileSync(near(f), 'utf8').matchAll(/\$\('([\w-]+)'\)/g)) want(ids.has(id), `${f} uses #${id}, which is not in the page`)
 const manifest = JSON.parse(fs.readFileSync(new URL('./admin/manifest.json', dist), 'utf8'))
 want(manifest.start_url === '/admin/' && manifest.icons.every((i) => files.includes(i.src)), 'admin app manifest')

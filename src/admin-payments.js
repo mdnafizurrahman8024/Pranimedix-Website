@@ -15,7 +15,8 @@ const NO = {
   slot_taken: ['এই সময়টি এর মধ্যে অন্য কেউ নিয়ে নিয়েছেন। টাকা ফেরত দিয়ে পেমেন্টটি বাতিল করুন।', 'Someone else has taken this time. Return the money and refuse the payment.'], slot_past: ['পরামর্শের সময় পার হয়ে গেছে। টাকা ফেরত দিয়ে পেমেন্টটি বাতিল করুন।', 'The time has passed. Return the money and refuse the payment.'],
   booking_gone: ['বুকিংটি আর চালু নেই।', 'The booking is no longer open.'], note: ['কারণ লিখুন।', 'Write the reason.'], invalid: ['কোনো একটি ঘর ঠিক নেই। নম্বর ০১ দিয়ে ১১ সংখ্যার, ফি ১০ থেকে ২০,০০০ টাকা।', 'Something is not right. Numbers have 11 digits and start with 01; the fee is 10 to 20,000 taka.'], not_found: ['এটি আর পাওয়া যাচ্ছে না।', 'It is no longer there.'],
 }
-const MONEY = ['bkash', 'nagad', 'rocket', 'bank', 'account_name', 'consultation_fee_bdt']
+const MONEY = ['bkash', 'nagad', 'rocket', 'bank', 'account_name', 'consultation_fee_bdt', 'fee_1000_bdt', 'fee_2000_bdt', 'fee_more_bdt']
+const FEES = [['consultation_fee_bdt', '১ থেকে ৫০০ পাখি', '1 to 500 birds'], ['fee_1000_bdt', '৫০১ থেকে ১,০০০ পাখি', '501 to 1,000 birds'], ['fee_2000_bdt', '১,০০১ থেকে ২,০০০ পাখি', '1,001 to 2,000 birds'], ['fee_more_bdt', '২,০০০-এর বেশি পাখি', 'More than 2,000 birds']]
 const latin = (v) => String(v).replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d))
 /** "+880 1712-345678" → "01712345678"; other text stays as typed, so the database can refuse it. */
 export const cleanNumber = (v) => latin(v).replace(/[\s()+-]/g, '').replace(/^(00)?88(?=01)/, '')
@@ -95,15 +96,15 @@ export function moneyPanel({ call, T, bangla, say, failed, show, setDirty, leave
   form.onsubmit = async (event) => {
     event.preventDefault()
     const v = Object.fromEntries(MONEY.map((k) => [k, $('m_' + k).value.trim().replace(/\s+/g, ' ')]))
-    for (const k of ['bkash', 'nagad', 'rocket', 'consultation_fee_bdt']) v[k] = cleanNumber(v[k])
-    const wrong = [...['bkash', 'nagad'].filter((k) => v[k] && !/^01[3-9]\d{8}$/.test(v[k])), ...(v.rocket && !/^01[3-9]\d{8,9}$/.test(v.rocket) ? ['rocket'] : []), ...(!(Number(v.consultation_fee_bdt) >= 10 && Number(v.consultation_fee_bdt) <= 20000) ? ['consultation_fee_bdt'] : [])]
+    for (const k of ['bkash', 'nagad', 'rocket', ...FEES.map((f) => f[0])]) v[k] = cleanNumber(v[k])
+    const wrong = [...['bkash', 'nagad'].filter((k) => v[k] && !/^01[3-9]\d{8}$/.test(v[k])), ...(v.rocket && !/^01[3-9]\d{8,9}$/.test(v.rocket) ? ['rocket'] : []), ...FEES.map((f) => f[0]).filter((k) => !(Number(v[k]) >= 10 && Number(v[k]) <= 20000))]
     for (const k of MONEY) $('m_' + k).toggleAttribute('aria-invalid', false)
     if (wrong.length) { for (const k of wrong) $('m_' + k).setAttribute('aria-invalid', 'true'); $('m_' + wrong[0]).focus(); return say(...NO.invalid, true) }
-    const lines = [v.bkash && `bKash: ${v.bkash}`, v.nagad && `Nagad: ${v.nagad}`, v.rocket && `Rocket: ${v.rocket}`, v.bank && `Bank: ${v.bank}`, `${T('ফি', 'Fee')}: ৳${v.consultation_fee_bdt}`].filter(Boolean).join('\n')
+    const lines = [v.bkash && `bKash: ${v.bkash}`, v.nagad && `Nagad: ${v.nagad}`, v.rocket && `Rocket: ${v.rocket}`, v.bank && `Bank: ${v.bank}`, ...FEES.map(([k, b, e]) => `${T(b, e)}: ৳${v[k]}`)].filter(Boolean).join('\n')
     if (!confirm(T(`সবাই এখন থেকে এখানে টাকা পাঠাবেন। প্রতিটি সংখ্যা মিলিয়ে দেখুন:\n\n${lines}\n\nঠিক আছে?`, `Everyone will send money here from now on. Check every digit:\n\n${lines}\n\nIs this right?`))) return
     for (const b of form.querySelectorAll('button')) b.disabled = true
     try {
-      const res = await rpc('save_payment_settings', { p: { ...v, consultation_fee_bdt: Number(v.consultation_fee_bdt) } })
+      const res = await rpc('save_payment_settings', { p: { ...v, ...Object.fromEntries(FEES.map(([k]) => [k, Number(v[k])])) } })
       if (!res.ok) return say(...(NO[res.code] || NO.invalid), true)
       await load('money'); fill(); say('সেভ হয়েছে। দুই অ্যাপেই এখন থেকে এগুলো দেখাবে।', 'Saved. Both apps show these from now on.')
     } catch (e) { failed(e, 'সেভ হয়নি।', 'Not saved.') } finally { for (const b of form.querySelectorAll('button')) b.disabled = false }
