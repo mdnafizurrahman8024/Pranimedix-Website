@@ -104,6 +104,9 @@ export function pages(lang) {
   </ul>
 </section>
 
+<section class="wrap flush" id="grown" hidden><h2>${T('এ পর্যন্ত', 'So far')}</h2><dl class="nums"></dl>
+  <a class="more" href="${u('/results/')}">${T('গ্রাফ ও সব হিসাব', 'Graphs and all totals')}${arrow}</a></section>
+
 <section class="wrap" id="next" hidden>
   <h2>${T('আসছে', 'Coming up')}</h2>
   <ul class="courses"></ul>
@@ -206,6 +209,8 @@ ${film}
       <li>${T('হ্যান্ডবুকে সংশোধনের প্রস্তাব', 'Suggesting edits to the handbook')}</li></ul></div>
   </div>
 </section>
+<section class="wrap flush" id="grown" hidden><h2>${T('এ পর্যন্ত', 'So far')}</h2><dl class="nums"></dl>
+  <a class="more" href="${u('/results/')}">${T('গ্রাফ ও সব হিসাব', 'Graphs and all totals')}${arrow}</a></section>
 <section class="wrap" id="results" hidden><h2>${T('ব্যবহারকারীরা কী পেলেন', 'What users got')}</h2>
   <p class="lead">${T('গত ১২ মাসের মোট হিসাব, কারও নাম ছাড়া। উত্তরগুলো ব্যবহারকারীদের নিজের দেওয়া।', 'Totals of the last 12 months, without names. People answered these themselves.')}</p><dl class="got"></dl></section>
 <section class="wrap"><div class="soonbox"><h2>${T('ফলাফল ও তথ্য', 'Results and data')}</h2><p>${T('কোথায় কোন রোগ, কোন অ্যান্টিবায়োটিক কত, সেবার পরে পাখি কেমন।', 'Which disease where, which antibiotics, and how birds were after care.')}</p><a class="more" href="${u('/results/')}">${T('ফলাফল দেখুন', 'See the results')}${arrow}</a></div></section>
@@ -375,30 +380,39 @@ ${film}
   const win = (id, title, inside, after = '') => `<dialog class="win" id="w-${id}" aria-labelledby="w-${id}-t"><div><header><h2 id="w-${id}-t">${title}</h2>${shut}</header>${inside}${after}</div></dialog>`
   const card = (id, title, note) => `<li><button type="button" class="fig" data-card="${id}" aria-haspopup="dialog"><span class="h">${title}</span><strong>…</strong><small>${note}</small></button></li>`
   const collecting = `<div class="in"><p>${T('তথ্য জমছে। যথেষ্ট মানুষের উত্তর এলে এখানে হিসাব দেখা যাবে।', 'We are still collecting. The totals appear here when enough people have answered.')}</p></div>`
-  const picks = (days) => `<form class="picks"><label>${T('তথ্যের উৎস', 'Source')}<select name="source"><option value="all">${T('সব উৎস', 'All sources')}</option><option value="vet">${T('ভেটের প্রেসক্রিপশন', 'Vet prescriptions')}</option><option value="contribute">${T('যাচাই করা অবদান', 'Verified contributions')}</option><option value="app">${T('অ্যাপ ব্যবহারকারী', 'App users')}</option></select></label><label>${T('সময়', 'Period')}<select name="days">${days.map(([v, b, e]) => `<option value="${v}">${T(b, e)}</option>`).join('')}</select></label></form>`
+  const source = `<form class="picks one"><label>${T('তথ্যের উৎস', 'Source')}<select name="source"><option value="all">${T('সব উৎস', 'All sources')}</option><option value="vet">${T('ভেটের প্রেসক্রিপশন', 'Vet prescriptions')}</option><option value="contribute">${T('যাচাই করা অবদান', 'Verified contributions')}</option><option value="app">${T('অ্যাপ ব্যবহারকারী', 'App users')}</option></select></label></form>`
   const pickOne = (list) => list.map(([v, b, e]) => `<option value="${v}">${T(b, e)}</option>`).join('')
   const results = {
     path: '/results/', title: T('ফলাফল ও তথ্য | PraniMedix', 'Results and data | PraniMedix'),
-    desc: T('আমাদের অ্যাপ থেকে পাওয়া মোট হিসাব: চিকিৎসার পরে পাখি কেমন, কোথায় কোন রোগ, কোন অ্যান্টিবায়োটিক কত। গবেষণার তথ্যের জন্য আবেদন।', 'Totals from our apps: how birds were after care, which disease where, which antibiotics are used. Apply for data for research.'),
+    desc: T('আমাদের অ্যাপ থেকে পাওয়া মোট হিসাব: কত ব্যবহারকারী, কত পরামর্শ ও প্রেসক্রিপশন, কোথায় কোন রোগ, কোন অ্যান্টিবায়োটিক কত। মাস ধরে গ্রাফ ও সংখ্যা।', 'Totals from our apps: users, consultations, prescriptions, which disease where, which antibiotics. Graphs and numbers by month.'),
     body: `
 <section class="wrap top"><h1>${T('ফলাফল ও তথ্য', 'Results and data')}</h1>
-  <p class="lead">${T('আমাদের অ্যাপের মোট হিসাব, কারও নাম ছাড়া। অ্যাপে নতুন তথ্য এলে এখানেও নিজে থেকে বদলায়। একটি ঘরে চাপলে বিস্তারিত খুলবে।', 'Totals from our apps, without names. They change here by themselves when the app gets new data. Choose a card for the details.')}</p></section>
+  <p class="lead">${T('আমাদের অ্যাপের মোট হিসাব, কারও নাম ছাড়া। নতুন তথ্য এলে নিজে থেকে বদলায়। একটি ঘরে চাপলে গ্রাফ ও সংখ্যা খুলবে।', 'Totals from our apps, without names. They update by themselves. Choose a card for the graphs and numbers.')}</p></section>
 <section class="wrap flush" id="figures"><h2><span lang="en">PoultryMedix</span>${T('-এর ফলাফল', ' results')}</h2>
+  <form class="picks one" id="when"><label>${T('কোন মাস', 'Which month')}<select name="month"><option value="">${T('সব মাস', 'All months')}</option></select></label></form>
   <ul class="figs">
+    ${card('users', T('অ্যাপ ব্যবহারকারী', 'App users'), T('কোন মোডে কত জন', 'By mode'))}
+    ${card('care_calls', T('টেলিমেডিসিন সেবা', 'Telemedicine'), T('ভেটের পরামর্শ', 'Consultations with a vet'))}
+    ${card('rx', T('প্রেসক্রিপশন', 'Prescriptions'), T('লেখা ও যাচাই', 'Written and checked'))}
+    ${card('disease', T('রোগ ও প্রাদুর্ভাব', 'Diseases and outbreaks'), T('কোথায় কোন রোগ', 'Which disease, where'))}
+    ${card('medicine', T('অ্যান্টিবায়োটিকের ব্যবহার', 'Use of antibiotics'), T('কোনটি কতবার', 'Which, how often'))}
     ${card('care', T('সেবার পরে পাখি কেমন', 'Birds after care'), T('খামারিদের উত্তর', 'What farmers said'))}
-    ${card('disease', T('কোথায় কোন রোগ', 'Which disease, where'), T('গত ৬ মাস', 'Last 6 months'))}
-    ${card('medicine', T('অ্যান্টিবায়োটিকের ব্যবহার', 'Use of antibiotics'), T('গত ১ বছর', 'Last year'))}
   </ul>
   <p class="note">${T('অন্য অ্যাপ চালু হলে সেগুলোর ফলাফলও এখানে আসবে।', 'The results of our other apps will join here when they open.')}</p>
   <noscript><p>${T('হিসাব দেখতে JavaScript চালু থাকতে হবে।', 'The totals need JavaScript.')}</p></noscript></section>
+<section class="wrap split"><h2>${T('কোর্স ও সেমিনার', 'Courses and seminars')}</h2><div><p>${T('PraniMedix এসেছে Zun Synthesis Academy (ZSA) থেকে। দুটিরই প্রতিষ্ঠাতা ও প্রধান নির্বাহী Md. Nafizur Rahman। নতুন কোর্স ও সেমিনারে নিবন্ধন হয় ZSA-এর সাইটে।', 'PraniMedix comes from Zun Synthesis Academy (ZSA). Md. Nafizur Rahman is the founder and CEO of both. Registration for new courses and seminars is on the ZSA site.')}</p>
+  <div class="acts"><a class="btn alt" href="${u('/learn/')}">${T('নতুন কোর্স ও সেমিনার', 'New courses and seminars')}</a><a class="btn alt" href="https://www.zunsynthesisacademy.me">${T('ZSA-এর ওয়েবসাইট', 'ZSA website')}</a></div></div></section>
 <section class="band" id="request"><div class="wrap split"><h2>${T('গবেষণার জন্য তথ্য দরকার?', 'Need data for research?')}</h2><div>
   <ol class="steps"><li>${T('আবেদন করুন: কে, কী কাজে, কত দিনের তথ্য', 'Apply: who you are, what for, which period')}</li>
   <li>${T('আমরা দেখি, দরকারে আপনার সঙ্গে কথা বলি', 'We read it and talk to you if needed')}</li>
   <li>${T('অনুমতি হলে নাম-ঠিকানা ছাড়া ফাইল ইমেইলে পাঠাই', 'Once approved, we email a file without names or addresses')}</li></ol>
   <div class="acts" id="ask"><button type="button" class="btn" data-open="request">${T('আবেদন করুন', 'Apply')}</button></div></div></div></section>
+${win('users', T('অ্যাপ ব্যবহারকারী', 'App users'), collecting, `<p class="note">${T('যাঁরা অ্যাকাউন্ট খুলে নিজের পরিচয় বেছে নিয়েছেন। কারও নাম এখানে আসে না।', 'People who opened an account and chose who they are. No names appear here.')}</p>`)}
+${win('care_calls', T('টেলিমেডিসিন সেবা', 'Telemedicine'), collecting, `<p class="note">${T('শুধু যে পরামর্শ সত্যিই হয়েছে। পরীক্ষার বুকিং ধরা হয়নি।', 'Only consultations that really took place. Test bookings are not counted.')}</p>`)}
+${win('rx', T('প্রেসক্রিপশন', 'Prescriptions'), collecting, `<p class="note">${T('“যাচাই” মানে ব্যবহারকারী অ্যাপে প্রেসক্রিপশনের ছবি বা ওষুধের নাম দিয়ে দেখে নিয়েছেন।', '“Checked” means a user looked up a prescription photo or a medicine name in the app.')}</p>`)}
 ${win('care', T('সেবার পরে পাখি কেমন', 'Birds after care'), collecting, `<p class="note">${T('গত ১২ মাসে ব্যবহারকারীরা নিজেরা যা জানিয়েছেন। এটি বৈজ্ঞানিক প্রমাণ নয়।', 'What users said themselves in the last 12 months. It is not scientific proof.')}</p>`)}
-${win('disease', T('কোথায় কোন রোগ', 'Which disease, where'), picks([[180, 'গত ৬ মাস', 'Last 6 months'], [90, 'গত ৩ মাস', 'Last 3 months'], [30, 'গত ১ মাস', 'Last month']]) + collecting, `<p class="note">${T('অ্যাপের যাচাই, ভেটের প্রেসক্রিপশন ও যাচাই করা অবদান থেকে। সন্দেহ করা রোগও আছে, সব ল্যাবে নিশ্চিত নয়। ৩ জনের কম হলে দেখানো হয় না।', 'From checks in the app, vet prescriptions and verified contributions. It includes suspected diseases; not all were confirmed in a laboratory. Groups below 3 people are left out.')}</p>`)}
-${win('medicine', T('অ্যান্টিবায়োটিকের ব্যবহার', 'Use of antibiotics'), picks([[365, 'গত ১ বছর', 'Last year'], [90, 'গত ৩ মাস', 'Last 3 months'], [30, 'গত ১ মাস', 'Last month']]) + collecting, `<p class="note">${T('শুধু যাঁরা গবেষণায় রাজি, তাঁদের হিসাব। পুরো দেশের চিত্র নয়, আর এটি কোনো ওষুধের পরামর্শও নয়।', 'Only from people who agreed to research. It is not a picture of the whole country, and it is not advice to use any medicine.')}</p>`)}
+${win('disease', T('রোগ ও প্রাদুর্ভাব', 'Diseases and outbreaks'), source + collecting, `<p class="note">${T('অ্যাপের যাচাই, ভেটের প্রেসক্রিপশন ও যাচাই করা অবদান থেকে। সন্দেহ করা রোগও আছে, সব ল্যাবে নিশ্চিত নয়। ৩ জনের কম হলে দেখানো হয় না।', 'From checks in the app, vet prescriptions and verified contributions. It includes suspected diseases; not all were confirmed in a laboratory. Groups below 3 people are left out.')}</p>`)}
+${win('medicine', T('অ্যান্টিবায়োটিকের ব্যবহার', 'Use of antibiotics'), source + collecting, `<p class="note">${T('শুধু যাঁরা গবেষণায় রাজি, তাঁদের হিসাব। পুরো দেশের চিত্র নয়, আর এটি কোনো ওষুধের পরামর্শও নয়।', 'Only from people who agreed to research. It is not a picture of the whole country, and it is not advice to use any medicine.')}</p>`)}
 ${win('request', T('তথ্যের জন্য আবেদন', 'Apply for data'), `<form id="data-form" class="sheet plain-sheet" novalidate>
   <div class="pair"><div><label for="d-name">${T('নাম', 'Name')}</label><input id="d-name" name="name" maxlength="120" autocomplete="name"></div>
     <div><label for="d-role">${T('আপনি কে', 'You are')}</label><select id="d-role" name="role"><option value="">${T('বেছে নিন', 'Choose')}</option>${pickOne([['researcher', 'গবেষক বা শিক্ষক', 'Researcher or teacher'], ['student', 'শিক্ষার্থী', 'Student'], ['vet', 'ভেটেরিনারিয়ান', 'Veterinarian'], ['government', 'সরকারি দপ্তর', 'Government office'], ['company', 'কোম্পানি বা এনজিও', 'Company or NGO'], ['other', 'অন্য কেউ', 'Someone else']])}</select></div></div>
@@ -438,7 +452,7 @@ ${win('request', T('তথ্যের জন্য আবেদন', 'Apply for
   ${mate('tika', 'Tika B.K.', role)}
   ${mate('', 'Afia Anjum Eisha', T('রাজশাহী বিশ্ববিদ্যালয়ের তৃতীয় বর্ষের DVM শিক্ষার্থী। ছোট প্রাণীর ক্লিনিক, জরুরি ট্রায়াজ ও প্রাথমিক রোগ নির্ণয়ে সহায়তার অভিজ্ঞতা আছে।', 'Third-year DVM student at the University of Rajshahi, with experience assisting in small animal clinics, emergency triage and basic diagnostics.'))}
 </ul><p class="note">${T('রাজশাহী বিশ্ববিদ্যালয়ের ভেটেরিনারি অ্যান্ড অ্যানিম্যাল সায়েন্সেস বিভাগ ও সম্মানিত শিক্ষকদের দিকনির্দেশনার জন্য আমরা কৃতজ্ঞ।', 'We are grateful to our teachers and the Department of Veterinary and Animal Sciences, University of Rajshahi, for their guidance.')}</p></section>
-<section class="wrap split"><h2>${T('সহযোগিতা', 'Working with')}</h2><ul class="plain"><li><a href="https://www.zunsynthesisacademy.me">Zun Synthesis Academy</a><br>${T('কোর্স ও সেমিনারের আয়োজন, নিবন্ধন ও সার্টিফিকেট', 'Runs courses and seminars, registration and certificates')}</li></ul></section>
+<section class="wrap split"><h2>${T('যেখান থেকে শুরু', 'Where it began')}</h2><div><p>${T('PraniMedix এসেছে <a href="https://www.zunsynthesisacademy.me">Zun Synthesis Academy (ZSA)</a> থেকে। দুটিরই প্রতিষ্ঠাতা ও প্রধান নির্বাহী Md. Nafizur Rahman। ZSA কোর্স ও সেমিনারের আয়োজন, নিবন্ধন ও সার্টিফিকেট দেখে, PraniMedix দেখে প্রাণীর স্বাস্থ্যের অ্যাপ।', 'PraniMedix comes from <a href="https://www.zunsynthesisacademy.me">Zun Synthesis Academy (ZSA)</a>. Md. Nafizur Rahman is the founder and CEO of both. ZSA runs courses, seminars, registration and certificates; PraniMedix makes the animal health apps.')}</p></div></section>
 <section class="wrap split" id="contact"><h2>${T('যোগাযোগ', 'Contact')}</h2><div>
   <p class="big">${mail('PraniMedix')}</p>
   <p class="links"><a href="${cfg.facebook}">${T('Facebook পেজ', 'Facebook page')}</a></p>
