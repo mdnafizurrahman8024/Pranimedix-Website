@@ -1,6 +1,27 @@
 // App updates and activities. Newest first. Every entry must be something that really happened.
 // Text is [Bangla, English]. To add one, copy a block and change it; both pages and the home page follow.
 export const UPDATES = [
+  { date: '2026-12-30', app: 'PoultryMedix', image: 'app-training', title: ['অ্যাপেই সেমিনার ও প্রশিক্ষণ', 'Seminars and trainings in the app'], items: [
+    ['ছবিসহ সেমিনার, ওয়ার্কশপ ও প্রশিক্ষণের তালিকা: অ্যাপেই বিস্তারিত পড়ে নিবন্ধন করা যায়', 'Seminars, workshops and trainings listed with a picture: read the details and register from the app'],
+    ['প্রথম ফ্রি লাইভ সেমিনার ৮ জানুয়ারি ২০২৭: পোল্ট্রি স্বাস্থ্য ও আধুনিক খামার ব্যবস্থাপনা', 'The first free live seminar is on 8 January 2027: Advancing Poultry Health'],
+    ['সেমিনার শেষ হলেও মুছে যায় না: কতজন নিবন্ধন করেছেন, উপস্থিত ছিলেন ও সার্টিফিকেট পেয়েছেন, তার হিসাব থাকে', 'A finished seminar stays on record, with how many people registered, attended and received a certificate']] },
+  { date: '2026-12-30', app: 'PoultryMedix', image: 'app-photo', title: ['ছবি চেনার মডেলের নতুন প্রশিক্ষণ চলছে', 'New training of the photo model is under way'], items: [
+    ['হাতে বাছাই করা মুরগির ছবি দিয়ে মেশিন লার্নিং মডেলকে নতুন করে শেখানো হচ্ছে', 'The machine learning model is being trained again on poultry photos picked by hand'],
+    ['ছবিগুলো ৯ ভাগে সাজানো: ছয়টি রোগ, সুস্থ মুরগি, সুস্থ মুরগির বিষ্ঠা, আর মুরগির নয় এমন ছবি', 'The photos are in nine groups: six diseases, healthy chickens, healthy droppings, and pictures that are not of poultry'],
+    ['নতুন মডেল পরীক্ষায় ঠিক প্রমাণিত হলে তবেই অ্যাপে আসবে। এখন আগের মডেলই চলছে', 'The new model goes into the app only after it passes our tests. Until then the earlier one stays in use']] },
+  { date: '2026-12-29', app: 'PoultryMedix', image: 'app-care', title: ['পরামর্শের পরেও তিন দিনের দেখাশোনা', 'Three days of care after a consultation'], items: [
+    ['পরামর্শের পরে তিন দিন অ্যাপ জানতে চায় পাখি কেমন আছে। খারাপ হলে ভেট তা দেখতে পান', 'For three days after a consultation the app asks how the birds are. If they get worse, the vet sees it'],
+    ['ভেট চাইলে এই সময়ে বাড়তি ফি ছাড়াই আবার কল দিতে পারেন', 'During these days the vet can choose to call again without another fee'],
+    ['পরে খামারি ভেটকে তারকা রেটিং দিতে পারেন, আর সবার ফলাফল মাস অনুযায়ী দেখা যায়', 'Farmers can then rate the vet, and the overall results are shown month by month']] },
+  { date: '2026-12-29', app: 'PoultryMedix', image: 'app-consult', title: ['টেলিমেডিসিন: কল ও মেসেজ অ্যাপের ভেতরেই', 'Telemedicine: calls and messages inside the app'], items: [
+    ['ভেটের সঙ্গে ভিডিও বা অডিও কল হয় অ্যাপেই, অন্য কোনো অ্যাপ বা সাইট লাগে না', 'Video and audio calls with the vet happen in the app, with no other app or site'],
+    ['Android ফোনে অ্যাপ বন্ধ থাকলেও ভেটের কলে রিং বাজে', 'On Android the phone rings for the vet’s call even when the app is closed'],
+    ['কলের আগে-পরে বুক করা ভেটকে মেসেজ লেখা যায়, যা শুধু দুজনেই পড়তে পারেন', 'Write to the vet you booked before and after the call. Only the two of you can read it'],
+    ['বুকিংয়ের সময় বদলানো বা বাতিল করা যায়। ফি ঠিক হয় পাখির সংখ্যা অনুযায়ী', 'A booking can be moved or cancelled, and the fee depends on the size of the flock']] },
+  { date: '2026-12-27', app: 'PoultryMedix', title: ['অ্যান্টিবায়োটিক বুঝে ব্যবহারের পরামর্শ', 'Advice for careful use of antibiotics'], items: [
+    ['অ্যান্টিবায়োটিকের পাশে লেখা থাকে WHO-র তালিকায় সেটি মানুষের চিকিৎসায় কতটা জরুরি', 'Each antibiotic shows how important it is for human medicine on the WHO list'],
+    ['কোন অ্যান্টিবায়োটিক কতটা ব্যবহার হচ্ছে, তার গ্রাফ', 'Graphs of which antibiotics are being used and how much'],
+    ['ওষুধের নাম এখন বাংলাতেও লেখা যায়', 'Medicine names can now be typed in Bangla too']] },
   { date: '2026-12-26', app: 'PoultryMedix', image: 'app-scan', title: ['এক অ্যাকাউন্টে চার ভূমিকা, স্ক্যান আরও দ্রুত', 'Four roles in one account, and faster scans'], items: [
     ['এক অ্যাকাউন্টে খামারি, শিক্ষার্থী, ইন্টার্ন ও রেজিস্টার্ড ভেট: প্রতিটি পেশাগত ভূমিকার পরিচয় আলাদা করে যাচাই হয়', 'Farmer, student, intern and registered vet in one account, with a separate identity check for each professional role'],
     ['একটি AI মডেল ধীর হলে আরেকটি উত্তর দেয়, তাই প্রেসক্রিপশন স্ক্যান ও চ্যাট আটকে থাকে না', 'When one AI model is slow another one answers, so prescription scans and chat no longer hang'],
@@ -53,7 +74,7 @@ export const NEXT = [
   ['PoultryMedix ওয়েব ও Android সবার জন্য খোলা', 'Opening PoultryMedix on the web and Android to everyone'],
   ['শেডের হিসাব অ্যাকাউন্টে রাখা, যাতে ফোন বদলালেও থাকে', 'Keeping shed records in your account, so they survive a change of phone'],
   ['এক অ্যাকাউন্টে একাধিক খামার', 'Several farms in one account'],
-  ['ছবির মডেলকে আরও ছবি দিয়ে শেখানো', 'Training the photo model on more pictures'],
+  ['নতুন করে শেখানো ছবির মডেল পরীক্ষা করে অ্যাপে আনা', 'Testing the newly trained photo model and bringing it into the app'],
 ]
 export const ACTIVITIES = [
   { date: '2026-12-30', kind: ['সেমিনার', 'Seminar'], title: ['ফ্রি লাইভ সেমিনার: পোল্ট্রি স্বাস্থ্য ও আধুনিক খামার ব্যবস্থাপনা', 'Free live seminar: Advancing Poultry Health'], image: 'seminar-advancing-poultry-health',
@@ -64,10 +85,4 @@ export const ACTIVITIES = [
     text: ['প্রতিষ্ঠাতা মো. নাফিজুর রহমান AI Navigator 2026 প্রোগ্রামের সার্টিফিকেট পেয়েছেন। আয়োজক: Send a Little Hope ও AI for ALL। PoultryMedix এই প্রোগ্রামেই গড়ে উঠছে।', 'Our founder, Md. Nafizur Rahman, received the AI Navigator 2026 certificate from Send a Little Hope and AI for ALL. PoultryMedix is being built in this programme.'] },
   { date: '2026-11-20', kind: ['প্রতিযোগিতা', 'Competition'], title: ['AI Battle 2026–2027-এ সেরা ২৫', 'Top 25 in AI Battle 2026–2027'], image: 'activity-ai-battle',
     text: ['১৪৫টি টিমের মধ্যে PoultryMedix (টিম T07) সেরা ২৫-এ জায়গা পেয়ে Build পর্বে উঠেছে। আয়োজক: Send a Little Hope ও AI for ALL।', 'Out of 145 teams, PoultryMedix (team T07) reached the top 25 and moved on to the Build phase. Organised by Send a Little Hope and AI for ALL.'], link: ['https://aibattle.littlehope.org.uk', ['AI Battle-এর সাইট', 'AI Battle site']] },
-  { date: '2026-11', kind: ['গবেষণা', 'Research'], title: ['পোষা প্রাণীর স্বাস্থ্যসেবা নিয়ে গবেষণাপত্র গৃহীত', 'Paper on pet healthcare accepted'],
-    text: ['বাংলাদেশে পোষা প্রাণীর মালিকেরা কীভাবে চিকিৎসার সিদ্ধান্ত নেন, তা নিয়ে আমাদের প্রতিষ্ঠাতার সহ-লেখা গবেষণাপত্র Journal of Advanced Veterinary and Animal Research (JAVAR) গ্রহণ করেছে।', 'A paper co-authored by our founder, on how pet owners in Bangladesh make healthcare decisions, was accepted by the Journal of Advanced Veterinary and Animal Research (JAVAR).'], link: ['https://scholar.google.com/citations?user=bImpEzMAAAAJ&hl=en', ['Google Scholar', 'Google Scholar']] },
-  { date: '2026-07', kind: ['গবেষণা', 'Research'], title: ['জলাতঙ্কের ন্যানো-টিকা নিয়ে গবেষণার প্রোটোকল নিবন্ধন', 'Rabies nanovaccine review registered'],
-    text: ['ইঁদুরের ওপর করা পরীক্ষাগুলোতে ন্যানো-কণাভিত্তিক জলাতঙ্ক টিকা কতটা কার্যকর ও নিরাপদ, তা পর্যালোচনার প্রোটোকল Open Science Framework-এ নিবন্ধিত। গবেষণাটি চলছে।', 'The protocol for a review of how well nanoparticle rabies vaccines work in mice, and how safe they are, is registered on the Open Science Framework. The work is in progress.'], link: ['https://doi.org/10.17605/OSF.IO/9AQS3', ['প্রোটোকল দেখুন', 'See the protocol']] },
-  { date: '2025-11', kind: ['গবেষণা', 'Research'], title: ['রাজশাহী বিশ্ববিদ্যালয়ের সম্মেলনে উপস্থাপনা', 'Presentation at the University of Rajshahi'],
-    text: ['বাংলাদেশে পোষা প্রাণীর যত্ন, নৈতিকতা ও সেবা পাওয়ার সুযোগ নিয়ে সহ-লেখা গবেষণাপত্র ভেটেরিনারি ও অ্যানিমেল সায়েন্সেসের প্রথম বৈজ্ঞানিক সম্মেলনে উপস্থাপন করা হয়।', 'A co-authored paper on pet ownership, ethics and access to services in Bangladesh was presented at the 1st Scientific Conference of Veterinary and Animal Sciences.'] },
 ]
