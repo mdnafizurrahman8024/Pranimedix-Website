@@ -44,7 +44,7 @@ $('lang').onclick = () => {
 const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
 let label = null // the open post's type in both languages
 let session = null, posts = [], reviews = [], tab = 'payment', view = 'login', open = null, picked = null, removed = false, dirty = false
-const show = (id) => { view = id; for (const s of ['login', 'list', 'edit', 'training', 'people', 'notice']) $(s).hidden = s !== id; $('out').hidden = id === 'login'; $('phone').hidden = installed || !['login', 'list'].includes(id) }
+const show = (id) => { view = id; for (const s of ['login', 'list', 'edit', 'training', 'people', 'record', 'notice']) $(s).hidden = s !== id; $('out').hidden = id === 'login'; $('phone').hidden = installed || !['login', 'list'].includes(id) }
 let said = null // the message on screen, as [Bangla, English, is it a problem]
 const say = (text, english, bad) => {
   said = text ? [text, english, bad] : null

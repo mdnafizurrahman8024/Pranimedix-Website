@@ -49,6 +49,12 @@ want(at('2027-01-01', [{ slug: OWN[0].slug, external_form_url: form }]).register
 want(formLink('https://forms.gle/a') && !formLink('http://forms.gle/a') && !formLink('https://docs.google.com/document/x') && !formLink('javascript:1'), 'form address')
 want(at('2027-01-01', [], false).details === '/en' + OWN[0].page && readPrograms([{ ...row, slug: OWN[0].slug, title: 'PraniMedix' }], now).length === 0, 'seminar listed twice or wrong language')
 want(readNews([{ title: 'PraniMedix x', link_url: '/seminars/' + OWN[0].slug }], [], [at('2027-01-01')])[0].link === OWN[0].page, 'seminar news link')
+// The record after an event: the apps' numbers first (same form), then the academy's; nothing before the end, and unknown is never 0.
+const ran = { registration_url: OWN[0].form, record_registered: 120, record_attended: 85, record_certificates: null, record_note_bn: 'ভালো', record_note_en: '' }
+const own = (when, events, rows = []) => ownCard(OWN[0], rows, false, Date.parse(when), events).record
+want(JSON.stringify(own('2027-01-09', [ran])) === '{"counts":[["registered",120],["attended",85]],"note":"ভালো"}' && own('2027-01-08', [ran]) === null && own('2027-01-09', []) === null, 'record of our seminar: ' + JSON.stringify(own('2027-01-09', [ran])))
+want(own('2027-01-09', [{ ...ran, registration_url: 'https://forms.gle/other' }], [{ slug: OWN[0].slug, record_attended: 40 }]).counts.join() === 'attended,40' && own('2027-01-09', [{ registration_url: OWN[0].form }], [{ slug: OWN[0].slug, record_attended: 40 }]).counts.join() === 'attended,40', 'record of the academy')
+want(readPrograms([{ ...row, slug: 'old', title: 'PraniMedix one', start_date: '2026-12-01', record_attended: 0 }], now)[0].record.counts.join() === 'attended,0' && got.every((p) => p.record === null), 'record of an academy program')
 // Posts from the admin panel: language fallback, month-only dates, and no unsafe link or picture address.
 const { readPost, safeLink, imageUrl, KEY } = await import('./src/posts.js')
 const post = { section: 'activity', event_date: '2026-12-24', month_only: false, label_bn: 'খবর', label_en: 'News', title_bn: 'শিরোনাম', title_en: '', body_bn: 'এক\n\n দুই ', body_en: '', link_url: '/learn/', image: '' }
@@ -60,8 +66,11 @@ want(imageUrl('/img/a.webp') === '/img/a.webp' && KEY.startsWith('sb_publishable
 const near = (f) => new URL('./src/' + f, import.meta.url)
 const spare = new URL('./dist/admin-check.mjs', import.meta.url)
 fs.writeFileSync(spare, ['training-rules.js', 'places.js', 'thanas.js'].reduce((x, f) => x.replace(`'/${f}'`, `'${near(f)}'`), fs.readFileSync(near('admin-apps.js'), 'utf8')))
-const { peopleCsv } = await import(spare)
+const { peopleCsv, readRecord } = await import(spare)
 fs.rmSync(spare)
+const kept = (form, early) => readRecord({ registered: '', attended: '', certificates: '', note_bn: '', note_en: '', ...form }, early)
+want(JSON.stringify(kept({ registered: '১২০', attended: ' 85 ' }).record) === '{"record_note_bn":"","record_note_en":"","record_registered":120,"record_attended":85,"record_certificates":null}' && !kept({}).wrong.length, 'record form')
+want([[{ attended: '-1' }], [{ attended: '8.5' }], [{ registered: 'many' }], [{ attended: '5', certificates: '6' }], [{ attended: '5' }, true]].every((x) => kept(...x).wrong.length === 1) && !kept({ registered: '9' }, true).wrong.length, 'record form: wrong numbers')
 const csv = peopleCsv([{ name: '=HYPERLINK("x")', phone: '01712345678', role: 'farmer', district: 'Dhaka', upazila: 'Savar', code: 'TRN-1', registered_at: '2026-12-28T10:00:00Z' }])
 want(csv.includes(`"'=HYPERLINK(""x"")"`) && csv.includes('"=""01712345678"""') && csv.includes('2026-12-28 16:00'), 'list for Excel: ' + csv)
 const ids = new Set([...text['/admin/index.html'].matchAll(/ id="([^"]+)"/g)].map((m) => m[1]))

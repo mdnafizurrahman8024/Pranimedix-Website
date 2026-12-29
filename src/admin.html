@@ -136,7 +136,7 @@
     <div class="two">
       <div><label for="t_registration_url" data-en="Outside registration link (optional)">বাইরের নিবন্ধন লিংক (না দিলেও চলে)</label><input id="t_registration_url" type="url" maxlength="500" placeholder="https://" lang="en"></div>
     </div>
-    <div class="acts"><button type="submit" class="btn" data-en="Save">সেভ করুন</button><button type="button" class="btn alt" id="t_back" data-en="Go back">ফিরে যান</button><button type="button" class="btn alt" id="t_people">কারা নিবন্ধন করেছেন</button><button type="button" class="btn alt danger" id="t_cancel">প্রশিক্ষণ বাতিল করুন</button></div>
+    <div class="acts"><button type="submit" class="btn" data-en="Save">সেভ করুন</button><button type="button" class="btn alt" id="t_back" data-en="Go back">ফিরে যান</button><button type="button" class="btn alt" id="t_people">কারা নিবন্ধন করেছেন</button><button type="button" class="btn alt" id="t_record" data-en="Record: numbers and note">রেকর্ড: সংখ্যা ও মন্তব্য</button><button type="button" class="btn alt danger" id="t_cancel">প্রশিক্ষণ বাতিল করুন</button></div>
   </form>
 
   <section id="people" hidden>
@@ -145,6 +145,21 @@
     <div class="acts"><button type="button" class="btn" id="csv" data-en="Download the list (Excel)">তালিকা নামান (Excel)</button><button type="button" class="btn alt" id="people-back" data-en="Go back">ফিরে যান</button></div>
     <ul id="people-list" class="posts"></ul>
   </section>
+
+  <form id="record" hidden novalidate>
+    <h2 id="record-title"></h2>
+    <p class="note" data-en="Leave empty what you do not know: it is not shown. Everyone sees the numbers in the apps and on the website once the event is over.">যা জানা নেই তা খালি রাখুন, দেখানো হবে না। আয়োজন শেষ হলে সংখ্যাগুলো অ্যাপে ও ওয়েবসাইটে সবাই দেখবেন।</p>
+    <div class="two">
+      <div><label for="r_registered" data-en="Filled in the form (registered)">কতজন ফর্ম পূরণ করেছেন (নিবন্ধন)</label><input id="r_registered" inputmode="numeric" maxlength="7"></div>
+      <div><label for="r_attended" data-en="Attended">কতজন উপস্থিত ছিলেন</label><input id="r_attended" inputmode="numeric" maxlength="7"></div>
+      <div><label for="r_certificates" data-en="Got a certificate">কতজন সার্টিফিকেট পেয়েছেন</label><input id="r_certificates" inputmode="numeric" maxlength="7"></div>
+    </div>
+    <div class="two">
+      <div><label for="r_note_bn" data-en="Anything else (Bangla, optional)">আরও কিছু (বাংলা, না দিলেও চলে)</label><textarea id="r_note_bn" rows="4" maxlength="1000"></textarea></div>
+      <div><label for="r_note_en" data-en="Anything else (English, optional)">আরও কিছু (English, না দিলেও চলে)</label><textarea id="r_note_en" rows="4" maxlength="1000" lang="en"></textarea></div>
+    </div>
+    <div class="acts"><button type="submit" class="btn" data-en="Save">সেভ করুন</button><button type="button" class="btn alt" id="r_back" data-en="Go back">ফিরে যান</button></div>
+  </form>
 
   <form id="notice" hidden novalidate>
     <h2 id="notice-title">নতুন বিজ্ঞপ্তি</h2>

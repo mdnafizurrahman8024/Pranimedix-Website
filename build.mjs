@@ -77,8 +77,9 @@ ${page.hidden ? '<meta name="robots" content="noindex">' : `<link rel="canonical
 export function build() {
   fs.rmSync(dist, { recursive: true, force: true })
   fs.cpSync(path.join(root, 'public'), dist, { recursive: true })
-  for (const f of ['styles.css', 'site.js', 'academy.js', 'posts.js', 'places.js', 'thanas.js', 'training-rules.js']) fs.copyFileSync(path.join(root, 'src', f), path.join(dist, f))
+  for (const f of ['styles.css', 'site.js', 'posts.js', 'places.js', 'thanas.js', 'training-rules.js']) fs.copyFileSync(path.join(root, 'src', f), path.join(dist, f))
   // The same address as in the page, or the browser would run posts.js twice.
+  fs.writeFileSync(path.join(dist, 'academy.js'), read('src/academy.js').replace("'/posts.js'", `'/posts.js?v=${v}'`))
   fs.writeFileSync(path.join(dist, 'reviews.js'), read('src/reviews.js').replace("'/posts.js'", `'/posts.js?v=${v}'`).replace("'/places.js'", `'/places.js?v=${v}'`))
   fs.writeFileSync(path.join(dist, 'results.js'), read('src/results.js').replace("'/posts.js'", `'/posts.js?v=${v}'`).replace("'/places.js'", `'/places.js?v=${v}'`).replace("'/app-names.js'", `'/app-names.js?v=${v}'`))
   fs.copyFileSync(path.join(root, 'src/app-names.js'), path.join(dist, 'app-names.js'))

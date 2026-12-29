@@ -1,6 +1,6 @@
 // Admin panel, the apps' part: trainings, official notices, and the record of changes. The web and Android apps
 // read the same database, so what is saved here shows in both. The database checks every permission again.
-import { TRAINING_KINDS, TRAINING_AUDIENCES, dhakaParts, readTrainingForm, trainingPhase, trainingText, trainingWhen } from '/training-rules.js'
+import { TRAINING_KINDS, TRAINING_AUDIENCES, dhakaParts, readTrainingForm, trainingPhase, trainingRecord, trainingText, trainingWhen } from '/training-rules.js'
 import { PLACES } from '/places.js'
 import { THANAS } from '/thanas.js'
 
@@ -15,12 +15,12 @@ const WRONG = {
   trErrVenue: ['জায়গার নাম লিখুন।', 'Write the venue.'], placeRequired: ['জেলা আর উপজেলা বা শহরের থানা বেছে নিন।', 'Choose the district and the upazila or city thana.'], trErrLink: ['লিংক https:// দিয়ে শুরু হতে হবে।', 'The link must start with https://.'],
   trErrDate: ['সামনের একটি তারিখ ও সময় দিন।', 'Give a date and time that are still to come.'], trErrHours: ['সময়কাল ঘণ্টায় লিখুন, যেমন ১.৫।', 'Write the length in hours, such as 1.5.'], trErrDeadline: ['নিবন্ধনের শেষ দিন আজ থেকে শুরুর দিনের মধ্যে হবে।', 'The last day must be between today and the start.'], trErrFee: ['ফি শূন্য থেকে ১,০০,০০০ টাকা।', 'The fee is 0 to 100,000 taka.'],
 }
-const REFUSED = { not_allowed: ['এই অ্যাকাউন্টের অনুমতি নেই।', 'This account has no permission.'], past: WRONG.trErrDate, invalid: ['কোনো একটি ঘরের লেখা ঠিক নেই। দেখে আবার দিন।', 'Something in the form is not right. Please check it.'], not_found: ['লেখাটি আর নেই।', 'It is no longer there.'] }
+const REFUSED = { too_early: ['উপস্থিতি ও সার্টিফিকেটের সংখ্যা অনুষ্ঠান শুরুর পরে লেখা যাবে।', 'Attendance and certificates can be written once the event has started.'], not_allowed: ['এই অ্যাকাউন্টের অনুমতি নেই।', 'This account has no permission.'], past: WRONG.trErrDate, invalid: ['কোনো একটি ঘরের লেখা ঠিক নেই। দেখে আবার দিন।', 'Something in the form is not right. Please check it.'], not_found: ['লেখাটি আর নেই।', 'It is no longer there.'] }
 const ITEM = { data_access_requests: ['তথ্যের আবেদন', 'Data request'], consult_ratings: ['রেটিং', 'Rating'], telemedicine_payments: ['পেমেন্ট', 'Payment'], consult_bookings: ['বুকিং', 'Booking'], payment_settings: ['পেমেন্টের নম্বর ও ফি', 'Payment numbers and fee'], training_events: ['প্রশিক্ষণ', 'Training'], govt_notices: ['বিজ্ঞপ্তি', 'Notice'], site_posts: ['ওয়েবসাইটের লেখা', 'Website post'] }
 const STATE = { approved: ['অনুমতি দেওয়া', 'allowed'], rejected: ['না বলা হয়েছে', 'refused'], fulfilled: ['পাঠানো হয়েছে', 'sent'], contacted: ['যোগাযোগ হয়েছে', 'contacted'], file: ['ফাইল নামানো', 'file downloaded'], verified: ['অনুমোদন', 'approved'], failed: ['বাতিল', 'refused'], cancelled: ['বাতিল', 'cancelled'] }
 const HID = { true: ['লুকানো', 'hidden'], false: ['আবার দেখানো', 'shown again'] }
 const DID = { insert: ['যোগ', 'added'], update: ['বদল', 'changed'], delete: ['মোছা', 'deleted'] }
-const FIELD = { bkash: ['bKash', 'bKash'], nagad: ['Nagad', 'Nagad'], rocket: ['Rocket', 'Rocket'], bank: ['ব্যাংক', 'bank'], account_name: ['অ্যাকাউন্টের নাম', 'account name'], consultation_fee_bdt: ['ফি', 'fee'], fee_1000_bdt: ['ফি', 'fee'], fee_2000_bdt: ['ফি', 'fee'], fee_more_bdt: ['ফি', 'fee'], title_bn: ['শিরোনাম', 'title'], details_bn: ['বিস্তারিত', 'details'], body_bn: ['লেখা', 'text'], starts_at: ['সময়', 'time'], status: ['অবস্থা', 'status'], is_active: ['দেখানো', 'shown'], published: ['দেখানো', 'shown'], fee_bdt: ['ফি', 'fee'], join_url: ['যোগ দেওয়ার লিংক', 'joining link'], audience: ['কাদের জন্য', 'audience'], severity: ['গুরুত্ব', 'importance'] }
+const FIELD = { record_registered: ['নিবন্ধনের সংখ্যা', 'number registered'], record_attended: ['উপস্থিতির সংখ্যা', 'number attended'], record_certificates: ['সার্টিফিকেটের সংখ্যা', 'number of certificates'], record_note_bn: ['রেকর্ডের মন্তব্য', 'record note'], bkash: ['bKash', 'bKash'], nagad: ['Nagad', 'Nagad'], rocket: ['Rocket', 'Rocket'], bank: ['ব্যাংক', 'bank'], account_name: ['অ্যাকাউন্টের নাম', 'account name'], consultation_fee_bdt: ['ফি', 'fee'], fee_1000_bdt: ['ফি', 'fee'], fee_2000_bdt: ['ফি', 'fee'], fee_more_bdt: ['ফি', 'fee'], title_bn: ['শিরোনাম', 'title'], details_bn: ['বিস্তারিত', 'details'], body_bn: ['লেখা', 'text'], starts_at: ['সময়', 'time'], status: ['অবস্থা', 'status'], is_active: ['দেখানো', 'shown'], published: ['দেখানো', 'shown'], fee_bdt: ['ফি', 'fee'], join_url: ['যোগ দেওয়ার লিংক', 'joining link'], audience: ['কাদের জন্য', 'audience'], severity: ['গুরুত্ব', 'importance'] }
 const FIELDS = ['title_bn', 'title_en', 'details_bn', 'details_en', 'organizer', 'contact_phone', 'date', 'time', 'hours', 'register_date', 'fee_bdt', 'venue', 'join_url', 'registration_url']
 const NOTICE = ['title_bn', 'title_en', 'body_bn', 'body_en', 'authority', 'circular_url']
 
@@ -37,11 +37,19 @@ export function appsPanel({ call, T, bangla, say, failed, show, setDirty, leave,
     const li = el('li'), b = el('button'); b.type = 'button'
     b.append(el('span', 'd', date), el('span', 't', title), el('span', quiet ? 's draft' : 's', state)); b.onclick = onclick; li.append(b); return li
   }
+  // After an event: the numbers written down; before it, how many registered in the app.
+  const summary = (e) => {
+    const r = trainingRecord(e, bangla())
+    if (r && [r.attended, r.certificates].some((n) => n !== null)) return [r.registered !== null && T(`নিবন্ধন ${num(r.registered)}`, `${num(r.registered)} registered`), r.attended !== null && T(`উপস্থিত ${num(r.attended)}`, `${num(r.attended)} attended`), r.certificates !== null && T(`সার্টিফিকেট ${num(r.certificates)}`, `${num(r.certificates)} certificates`)].filter(Boolean).join(', ')
+    if (trainingPhase(e) === 'ended') return T('রেকর্ড লেখা বাকি', 'record not written yet')
+    const n = r?.registered ?? e.record_registered ?? e.registered
+    return T(`${num(n)} জন`, `${num(n)} registered`)
+  }
   const views = {
     training: () => {
       const over = (e) => ['ended', 'cancelled'].includes(trainingPhase(e))
       const rows = [...trainings].sort((a, b) => over(a) - over(b) || (over(a) ? -1 : 1) * (Date.parse(a.starts_at) - Date.parse(b.starts_at)))
-      return rows.length ? rows.map((e) => row(trainingWhen(e.starts_at, bangla()), trainingText(e, 'title', bangla()), `${T(...PHASE[trainingPhase(e)])} · ${T(`${num(e.registered)} জন`, `${num(e.registered)} registered`)}`, over(e), () => editTraining(e)))
+      return rows.length ? rows.map((e) => row(trainingWhen(e.starts_at, bangla()), trainingText(e, 'title', bangla()), `${T(...PHASE[trainingPhase(e)])} · ${summary(e)}`, over(e), () => editTraining(e)))
         : empty(T('এখনো কোনো প্রশিক্ষণ যোগ করা হয়নি। “নতুন যোগ করুন” চাপুন।', 'No trainings yet. Press “Add new”.'))
     },
     notice: () => (notices.length ? notices.map((n) => row(day(n.created_at), (bangla() ? n.title_bn : n.title_en) || n.title_en, n.is_active ? T(`অ্যাপে আছে · ${T(...SEVERITY[n.severity])}`, `In the apps · ${T(...SEVERITY[n.severity])}`) : T('খসড়া', 'Draft'), !n.is_active, () => editNotice(n)))
@@ -92,7 +100,7 @@ export function appsPanel({ call, T, bangla, say, failed, show, setDirty, leave,
     for (const r of TRAINING_AUDIENCES) $('t_for_' + r).checked = (e?.audience || ['farmer']).includes(r)
     form.querySelector(`[name=mode][value=${v.mode || 'online'}]`).checked = true
     places(v.district || '', v.upazila || ''); where(); words(); complain(form, [])
-    for (const id of ['t_people', 't_cancel']) $(id).hidden = !e
+    for (const id of ['t_people', 't_record', 't_cancel']) $(id).hidden = !e
     setDirty(false); show('training'); scrollTo(0, 0); $('t_title_bn').focus({ preventScroll: true })
   }
   form.onsubmit = async (event) => {
@@ -121,6 +129,32 @@ export function appsPanel({ call, T, bangla, say, failed, show, setDirty, leave,
       if (!res.ok) return say(...REFUSED.not_allowed, true)
       await saved('training', off ? 'প্রশিক্ষণটি বাতিল হয়েছে।' : 'প্রশিক্ষণটি আবার চালু হয়েছে।', off ? 'The training is cancelled.' : 'The training is back.')
     } catch (e) { failed(e, 'বদলানো যায়নি।', 'Not changed.') } finally { busy(form, false) }
+  }
+
+  // ---- The record: how many registered, came and got a certificate ----
+  const rec = $('record'), COUNTS = ['registered', 'attended', 'certificates']
+  const recordWords = () => { $('record-title').textContent = `${T('রেকর্ড', 'Record')}: ${trainingText(open, 'title', bangla())}` }
+  $('t_record').onclick = () => {
+    if (!leave()) return
+    say(); recordWords(); complain(rec, [])
+    for (const k of COUNTS) $('r_' + k).value = open['record_' + k] ?? ''
+    if (open.record_registered == null && open.registered) $('r_registered').value = open.registered
+    for (const k of ['note_bn', 'note_en']) $('r_' + k).value = open['record_' + k] || ''
+    setDirty(false); show('record'); scrollTo(0, 0); $('r_registered').focus({ preventScroll: true })
+  }
+  rec.oninput = () => setDirty(true)
+  $('r_back').onclick = () => { if (leave()) editTraining(open) }
+  rec.onsubmit = async (event) => {
+    event.preventDefault()
+    const { record, wrong } = readRecord(Object.fromEntries([...COUNTS, 'note_bn', 'note_en'].map((k) => [k, $('r_' + k).value])), Date.parse(open.starts_at) > Date.now())
+    if (complain(rec, wrong)) return
+    busy(rec, true)
+    try {
+      const res = await rpc('save_training_record', { p_id: open.id, p_record: record })
+      if (!res.ok) return say(...(REFUSED[res.code] || REFUSED.invalid), true)
+      const over = trainingPhase(open) === 'ended'
+      await saved('training', over ? 'রেকর্ড সেভ হয়েছে। অ্যাপে ও ওয়েবসাইটে দেখা যাচ্ছে।' : 'রেকর্ড সেভ হয়েছে। আয়োজন শেষ হলে সবাই দেখবেন।', over ? 'The record is saved. It shows in the apps and on the website.' : 'The record is saved. Everyone sees it once the event is over.')
+    } catch (e) { failed(e, 'সেভ হয়নি।', 'Not saved.') } finally { busy(rec, false) }
   }
 
   // ---- Who registered ----
@@ -195,8 +229,21 @@ export function appsPanel({ call, T, bangla, say, failed, show, setDirty, leave,
     add: (tab) => (tab === 'training' ? editTraining(null) : editNotice(null)),
     clear: () => { trainings = []; notices = []; log = []; people = []; open = null },
     /** The language was switched while one of these screens was open. */
-    relabel: (view) => { if (view === 'training') { words(); places($('t_district').value, $('t_upazila').value) } if (view === 'notice') noticeWords(); if (view === 'people') drawPeople() },
+    relabel: (view) => { if (view === 'training') { words(); places($('t_district').value, $('t_upazila').value) } if (view === 'record') recordWords(); if (view === 'notice') noticeWords(); if (view === 'people') drawPeople() },
   }
+}
+
+/** The record form → { record } for the database and what is wrong, as [field id, [Bangla, English]]. Bangla digits are fine; empty means not known. */
+export function readRecord(form, early) {
+  const wrong = [], record = { record_note_bn: form.note_bn.trim(), record_note_en: form.note_en.trim() }
+  for (const k of ['registered', 'attended', 'certificates']) {
+    const text = form[k].trim().replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d))
+    if (text && (!/^\d+$/.test(text) || Number(text) > 1000000)) wrong.push(['r_' + k, ['শুধু সংখ্যা লিখুন, যেমন ৮৫।', 'Write a number only, such as 85.']])
+    else if (text && early && k !== 'registered') wrong.push(['r_' + k, REFUSED.too_early])
+    record['record_' + k] = text ? Number(text) : null
+  }
+  if (!wrong.length && record.record_attended !== null && record.record_certificates > record.record_attended) wrong.push(['r_certificates', ['সার্টিফিকেট উপস্থিতির চেয়ে বেশি হতে পারে না।', 'There cannot be more certificates than people who attended.']])
+  return { record, wrong }
 }
 
 /** For Excel and Google Sheets. Text that would run as a formula is made harmless, and 01… keeps its zero. */

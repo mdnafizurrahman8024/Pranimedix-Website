@@ -32,21 +32,35 @@ export const OWN = [{
   when: ['সন্ধ্যা ৭:০০ – ৮:৩০ (BST)', '7:00 – 8:30 PM BST'], format: ['Google Meet, অনলাইন লাইভ', 'Google Meet, live online'],
   starts: '2027-01-08T19:00:00+06:00', ends: '2027-01-08T20:30:00+06:00', closes: '2027-01-07T23:59:59+06:00',
 }]
-/** The card of one of our own seminars; `rows` are the academy's programs, or [] when they cannot be read. */
-export function ownCard(o, rows, bn, now = Date.now()) {
+/**
+ * What is kept after a seminar or course: how many registered, came and got a certificate, and a note; null while nothing is written.
+ * A seminar of the apps has the same form address there, and its numbers (our admin panel) come first; else the academy's own.
+ * A number nobody wrote is left out, never shown as 0.
+ */
+export function recordOf(form, row, events, bn) {
+  const read = (r, note) => {
+    if (!r) return null
+    const counts = [['registered', r.record_registered], ['attended', r.record_attended], ['certificates', r.record_certificates]].filter(([, n]) => Number.isInteger(n) && n >= 0)
+    return counts.length || note ? { counts, note: note || '' } : null
+  }
+  const e = form && events.find((x) => formLink(x.registration_url) === form)
+  return read(e, e && ((bn ? e.record_note_bn : e.record_note_en) || e.record_note_bn || e.record_note_en)) || read(row, row?.record_note)
+}
+/** The card of one of our own seminars; `rows` are the academy's programs and `events` the apps' trainings, or [] when they cannot be read. */
+export function ownCard(o, rows, bn, now = Date.now(), events = []) {
   const pick = ([b, e]) => (bn ? b : e)
-  const form = formLink(rows.find((r) => r.slug === o.slug)?.external_form_url) || formLink(o.form)
+  const row = rows.find((r) => r.slug === o.slug), form = formLink(row?.external_form_url) || formLink(o.form), over = Date.parse(o.ends) < now
   return {
     own: true, slug: o.slug, title: pick(o.title), text: pick(o.text), paid: false, fee: 0, seminar: true, image: o.image, start: o.starts.slice(0, 10), end: '',
-    when: pick(o.when), format: pick(o.format), offer: '', closes: o.closes, state: Date.parse(o.ends) < now ? 'over' : Date.parse(o.closes) < now ? 'closed' : 'open',
-    details: (bn ? '' : '/en') + o.page, register: form, order: Date.parse(o.starts),
+    when: pick(o.when), format: pick(o.format), offer: '', closes: o.closes, state: over ? 'over' : Date.parse(o.closes) < now ? 'closed' : 'open',
+    details: (bn ? '' : '/en') + o.page, register: form, order: Date.parse(o.starts), record: over ? recordOf(form, row, events, bn) : null,
   }
 }
 const byDate = (a, b) => (a.state === 'over') - (b.state === 'over') || (a.state === 'over' ? b.order - a.order : a.order - b.order)
 const names = (...parts) => OURS.test(parts.filter(Boolean).join(' '))
 const dayEnd = (day) => (day ? Date.parse(`${day}T23:59:59+06:00`) : NaN)
 
-export function readPrograms(rows, now = Date.now()) {
+export function readPrograms(rows, now = Date.now(), events = [], bn = false) {
   return rows.filter((p) => !OWN.some((o) => o.slug === p.slug) && names(p.title, p.description, p.short_summary, p.highlights, p.category)).map((p) => {
     const over = dayEnd(p.end_date || p.start_date) < now
     return {
@@ -57,7 +71,7 @@ export function readPrograms(rows, now = Date.now()) {
       offer: p.offer_label && !(Date.parse(p.offer_deadline) < now) ? p.offer_label : '',
       closes: p.enrollment_deadline || '', state: over ? 'over' : Date.parse(p.enrollment_deadline) < now ? 'closed' : 'open',
       details: academyLink(p.cta_url, `/?enroll=${encodeURIComponent(p.slug)}`), register: academyLink(`/?enroll=${encodeURIComponent(p.slug)}`),
-      order: Date.parse(p.start_date) || Infinity,
+      order: Date.parse(p.start_date) || Infinity, record: over ? recordOf(formLink(p.external_form_url), p, events, bn) : null,
     }
   }).sort(byDate)
 }
@@ -77,6 +91,14 @@ if (typeof document !== 'undefined') {
   const kind = (p) => (p.seminar ? (p.paid ? T('সেমিনার', 'Seminar') : T('ফ্রি সেমিনার', 'Free seminar')) : (p.paid ? T('পেইড কোর্স', 'Paid course') : T('ফ্রি কোর্স', 'Free course')))
 
   const ended = (p) => (p.state === 'over' ? T('সেমিনারটি শেষ হয়েছে', 'This seminar has ended') : T('রেজিস্ট্রেশন শেষ', 'Registration has closed'))
+  const LABEL = { registered: T('নিবন্ধন', 'Registered'), attended: T('উপস্থিত', 'Attended'), certificates: T('সার্টিফিকেট', 'Certificates') }
+  const recordBox = ({ counts, note }) => {
+    const box = el('div', 'record'), list = el('ul')
+    for (const [k, n] of counts) { const li = el('li'); li.append(el('strong', '', new Intl.NumberFormat(bn ? 'bn-BD' : 'en-GB').format(n)), el('span', '', LABEL[k])); list.append(li) }
+    if (counts.length) box.append(list)
+    if (note) box.append(el('p', '', note))
+    return box
+  }
   const card = (p) => {
     const li = el('li', 'course')
     if (p.image) { const i = el('img'); i.src = p.image; i.alt = ''; i.loading = 'lazy'; i.onerror = () => i.remove(); li.append(i) }
@@ -91,6 +113,7 @@ if (typeof document !== 'undefined') {
     fact(T('ফি', 'Fee'), p.paid ? money(p.fee) + (p.offer ? ` (${p.offer})` : '') : T('ফ্রি', 'Free'))
     if (p.state === 'open' && p.closes) fact(T('নিবন্ধনের শেষ দিন', 'Register by'), day(p.closes))
     box.append(facts)
+    if (p.record) box.append(recordBox(p.record))
     if (p.own) {
       if (p.state !== 'open') box.append(el('p', 'note', ended(p)))
       else if (!p.register) box.append(el('p', 'note', T('রেজিস্ট্রেশন লিংক শিগগিরই আসছে', 'Registration link coming soon')))
@@ -108,19 +131,33 @@ if (typeof document !== 'undefined') {
     return r.json()
   }
   const fill = (id, nodes, empty) => { const box = document.getElementById(id); if (box) { box.removeAttribute('aria-busy'); box.replaceChildren(...(nodes.length ? nodes : [el('li', 'note', empty)])) } }
+  // The apps' trainings, for the numbers written after an event. Without them the page is the same, only without the numbers.
+  const appEvents = async () => {
+    try {
+      const { DB, KEY: key } = await import('/posts.js')
+      const r = await fetch(`${DB}/rest/v1/rpc/list_training_events`, { headers: { apikey: key }, signal: AbortSignal.timeout(12000) })
+      return r.ok ? await r.json() : []
+    } catch { return [] }
+  }
   const load = async () => {
     const list = document.getElementById('courses'), next = document.getElementById('next'), signup = document.querySelector('[data-seminar]')
     // The seminar's own page: the button follows the dates and the form's address.
-    const drawSignup = (rows) => {
-      const p = ownCard(OWN.find((o) => o.slug === signup.dataset.seminar), rows, bn)
+    const drawSignup = (rows, events) => {
+      const p = ownCard(OWN.find((o) => o.slug === signup.dataset.seminar), rows, bn, Date.now(), events)
       signup.replaceChildren(p.state === 'open' && p.register ? link('btn', T('ফ্রি রেজিস্ট্রেশন করুন', 'Register now (FREE)'), p.register)
-        : el('p', 'note', p.state === 'open' ? T('রেজিস্ট্রেশন লিংক শিগগিরই আসছে', 'Registration link coming soon') : ended(p)))
+        : el('p', 'note', p.state === 'open' ? T('রেজিস্ট্রেশন লিংক শিগগিরই আসছে', 'Registration link coming soon') : ended(p)), ...(p.record ? [recordBox(p.record)] : []))
+      return p.state
     }
-    if (signup) { drawSignup([]); try { drawSignup(await get('programs?select=slug,external_form_url&is_active=eq.true')) } catch { /* the address in this file stays */ } return }
+    if (signup) {
+      const over = drawSignup([]) === 'over'
+      const [rows, events] = await Promise.all([get('programs?select=*&is_active=eq.true').catch(() => []), over ? appEvents() : []])
+      drawSignup(rows, events)
+      return
+    }
     const showNext = (all) => { const open = all.find((p) => p.state === 'open'); if (next && open) { next.querySelector('ul').replaceChildren(card(open)); next.hidden = false } }
     try {
-      const [rows, posts] = await Promise.all([get('programs?select=*&is_active=eq.true'), list ? get('announcements?select=*&is_active=eq.true&order=display_order.asc,created_at.desc') : []])
-      const own = OWN.map((o) => ownCard(o, rows, bn)), programs = [...own, ...readPrograms(rows)].sort(byDate)
+      const [rows, events, posts] = await Promise.all([get('programs?select=*&is_active=eq.true'), list ? appEvents() : [], list ? get('announcements?select=*&is_active=eq.true&order=display_order.asc,created_at.desc') : []])
+      const own = OWN.map((o) => ownCard(o, rows, bn, Date.now(), events)), programs = [...own, ...readPrograms(rows, Date.now(), events, bn)].sort(byDate)
       showNext(programs)
       if (!list) return
       fill('courses', programs.map(card), T('এখন কোনো কোর্স বা সেমিনার খোলা নেই।', 'No course or seminar is open right now.'))
