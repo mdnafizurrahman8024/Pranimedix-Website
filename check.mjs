@@ -27,7 +27,7 @@ for (const [f, s] of Object.entries(text)) {
   }
 }
 // The rules that decide which academy items appear here, and where their links go.
-const { readPrograms, readNews, academyLink } = await import('./src/academy.js')
+const { readPrograms, readNews, academyLink, formLink, ownCard, OWN } = await import('./src/academy.js')
 const now = Date.parse('2026-12-24T12:00:00+06:00'), row = { tier: 'free', fee_bdt: 0, category: 'course', cta_url: '' }
 const got = readPrograms([
   { ...row, slug: 'ielts', title: 'IELTS Preparation' },
@@ -41,6 +41,14 @@ want(got[0].seminar && !got[0].details.includes('evil') && got[0].register.endsW
 want(got[1].paid && got[1].fee === 1500 && got[1].offer === '', 'fee or an expired offer')
 want(academyLink('javascript:alert(1)').startsWith('https://www.zunsynthesisacademy.me/') && academyLink('https://zunsynthesisacademy.me.evil.com') === 'https://www.zunsynthesisacademy.me/', 'unsafe link')
 want(readNews([{ title: 'IELTS batch', link_url: '/x' }, { title: 'New PoultryMedix update' }, { title: 'Join', link_url: '/?enroll=today' }], got).length === 2, 'news filter')
+// Our own seminar: its page exists, the button follows the dates, only a Google Form is linked, and it stays as a record.
+const form = 'https://docs.google.com/forms/d/e/x/viewform', at = (when, rows = [], bn = true) => ownCard(OWN[0], rows, bn, Date.parse(when))
+for (const o of OWN) want(files.includes(o.page + 'index.html') && files.includes(o.image), 'seminar page or picture of ' + o.slug)
+want(['2027-01-07T23:59:00+06:00', '2027-01-08T00:01:00+06:00', '2027-01-08T20:31:00+06:00'].map((d) => at(d).state).join() === 'open,closed,over', 'seminar dates')
+want(at('2027-01-01', [{ slug: OWN[0].slug, external_form_url: form }]).register === form && at('2027-01-01', [{ slug: OWN[0].slug, external_form_url: 'https://evil.example/forms/' }]).register === formLink(OWN[0].form), 'seminar form')
+want(formLink('https://forms.gle/a') && !formLink('http://forms.gle/a') && !formLink('https://docs.google.com/document/x') && !formLink('javascript:1'), 'form address')
+want(at('2027-01-01', [], false).details === '/en' + OWN[0].page && readPrograms([{ ...row, slug: OWN[0].slug, title: 'PraniMedix' }], now).length === 0, 'seminar listed twice or wrong language')
+want(readNews([{ title: 'PraniMedix x', link_url: '/seminars/' + OWN[0].slug }], [], [at('2027-01-01')])[0].link === OWN[0].page, 'seminar news link')
 // Posts from the admin panel: language fallback, month-only dates, and no unsafe link or picture address.
 const { readPost, safeLink, imageUrl, KEY } = await import('./src/posts.js')
 const post = { section: 'activity', event_date: '2026-12-24', month_only: false, label_bn: 'খবর', label_en: 'News', title_bn: 'শিরোনাম', title_en: '', body_bn: 'এক\n\n দুই ', body_en: '', link_url: '/learn/', image: '' }

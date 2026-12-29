@@ -38,7 +38,7 @@ ${page.hidden ? '<meta name="robots" content="noindex">' : `<link rel="canonical
 <meta property="og:site_name" content="PraniMedix">
 <meta property="og:title" content="${esc(page.title)}">
 <meta property="og:description" content="${esc(page.desc)}">
-<meta property="og:image" content="${cfg.siteUrl}/img/share-${lang}.png">
+<meta property="og:image" content="${cfg.siteUrl}${page.share || `/img/share-${lang}.png`}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#dfeadb">
 <link rel="icon" href="/img/favicon.png" type="image/png">
@@ -47,7 +47,7 @@ ${page.hidden ? '<meta name="robots" content="noindex">' : `<link rel="canonical
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;500;600&display=swap">
 <script>try{var t=localStorage.getItem('pranimedix-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="/styles.css?v=${v}">
-<script src="/site.js?v=${v}" defer></script>${['/', '/learn/'].includes(page.path) ? `\n<script type="module" src="/academy.js?v=${v}"></script>` : ''}${page.body.includes('data-posts') ? `\n<script type="module" src="/posts.js?v=${v}"></script>` : ''}${/id="(voices|reviews)"/.test(page.body) ? `\n<script type="module" src="/reviews.js?v=${v}"></script>` : ''}${/id="(results|figures|grown)"/.test(page.body) ? `\n<script type="module" src="/results.js?v=${v}"></script>` : ''}${page.data ? `\n<script type="application/ld+json">${JSON.stringify(page.data).replace(/</g, '\\u003c')}</script>` : ''}
+<script src="/site.js?v=${v}" defer></script>${page.path === '/' || page.path.startsWith('/learn/') ? `\n<script type="module" src="/academy.js?v=${v}"></script>` : ''}${page.body.includes('data-posts') ? `\n<script type="module" src="/posts.js?v=${v}"></script>` : ''}${/id="(voices|reviews)"/.test(page.body) ? `\n<script type="module" src="/reviews.js?v=${v}"></script>` : ''}${/id="(results|figures|grown)"/.test(page.body) ? `\n<script type="module" src="/results.js?v=${v}"></script>` : ''}${page.data ? `\n<script type="application/ld+json">${JSON.stringify(page.data).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
 <body>
 <a class="skip" href="#main">${T('মূল লেখায় যান', 'Skip to content')}</a>

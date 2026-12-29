@@ -13,11 +13,41 @@ export function academyLink(href, fallback = '/') {
   } catch { /* not an address */ }
   return new URL(fallback, ACADEMY).href
 }
+/** A Google Form, or nothing. */
+export function formLink(href) {
+  try {
+    const url = new URL(href || '')
+    if (url.protocol === 'https:' && (url.hostname === 'forms.gle' || (url.hostname === 'docs.google.com' && url.pathname.startsWith('/forms/')))) return url.href
+  } catch { /* not an address */ }
+  return ''
+}
+/**
+ * Seminars we run ourselves: the page is on this site (seminars.mjs) and they stay listed as a record afterwards.
+ * Registration is a Google Form. An address saved for the same slug in the academy's Admin replaces the one here.
+ */
+export const OWN = [{
+  slug: 'advancing-poultry-health', page: '/learn/advancing-poultry-health/', form: 'https://docs.google.com/forms/d/e/1FAIpQLSevHem0cZd2GXZfSi2-9TVZCejYiklSDbgSpW0LvFpB464Oig/viewform', image: '/img/seminar-advancing-poultry-health.webp',
+  title: ["পোল্ট্রি স্বাস্থ্য ও আধুনিক খামার ব্যবস্থাপনা", "Advancing Poultry Health"],
+  text: ["মাঠপর্যায়ের চ্যালেঞ্জ, অ্যান্টিবায়োটিক-মুক্ত ব্রুডিং ও উদ্যোক্তা বিষয়ক আলোচনা ও পরামর্শ", "Field Challenges, Antibiotic-Free Brooding and Entrepreneurship"],
+  when: ['সন্ধ্যা ৭:০০ – ৮:৩০ (BST)', '7:00 – 8:30 PM BST'], format: ['Google Meet, অনলাইন লাইভ', 'Google Meet, live online'],
+  starts: '2027-01-08T19:00:00+06:00', ends: '2027-01-08T20:30:00+06:00', closes: '2027-01-07T23:59:59+06:00',
+}]
+/** The card of one of our own seminars; `rows` are the academy's programs, or [] when they cannot be read. */
+export function ownCard(o, rows, bn, now = Date.now()) {
+  const pick = ([b, e]) => (bn ? b : e)
+  const form = formLink(rows.find((r) => r.slug === o.slug)?.external_form_url) || formLink(o.form)
+  return {
+    own: true, slug: o.slug, title: pick(o.title), text: pick(o.text), paid: false, fee: 0, seminar: true, image: o.image, start: o.starts.slice(0, 10), end: '',
+    when: pick(o.when), format: pick(o.format), offer: '', closes: o.closes, state: Date.parse(o.ends) < now ? 'over' : Date.parse(o.closes) < now ? 'closed' : 'open',
+    details: (bn ? '' : '/en') + o.page, register: form, order: Date.parse(o.starts),
+  }
+}
+const byDate = (a, b) => (a.state === 'over') - (b.state === 'over') || (a.state === 'over' ? b.order - a.order : a.order - b.order)
 const names = (...parts) => OURS.test(parts.filter(Boolean).join(' '))
 const dayEnd = (day) => (day ? Date.parse(`${day}T23:59:59+06:00`) : NaN)
 
 export function readPrograms(rows, now = Date.now()) {
-  return rows.filter((p) => names(p.title, p.description, p.short_summary, p.highlights, p.category)).map((p) => {
+  return rows.filter((p) => !OWN.some((o) => o.slug === p.slug) && names(p.title, p.description, p.short_summary, p.highlights, p.category)).map((p) => {
     const over = dayEnd(p.end_date || p.start_date) < now
     return {
       slug: p.slug, title: p.title, text: p.short_summary || p.description || '',
@@ -29,11 +59,12 @@ export function readPrograms(rows, now = Date.now()) {
       details: academyLink(p.cta_url, `/?enroll=${encodeURIComponent(p.slug)}`), register: academyLink(`/?enroll=${encodeURIComponent(p.slug)}`),
       order: Date.parse(p.start_date) || Infinity,
     }
-  }).sort((a, b) => (a.state === 'over') - (b.state === 'over') || a.order - b.order)
+  }).sort(byDate)
 }
-export function readNews(rows, programs) {
+export function readNews(rows, programs, own = []) {
+  const mine = (n) => own.find((p) => (n.link_url || '').endsWith(`/seminars/${p.slug}`))
   return rows.filter((n) => names(n.title, n.badge) || programs.some((p) => n.link_url && p.details === academyLink(n.link_url)))
-    .map((n) => ({ title: n.title, label: n.badge, date: n.date_label, link: academyLink(n.link_url) }))
+    .map((n) => ({ title: mine(n)?.title || n.title, label: mine(n) ? '' : n.badge, date: n.date_label, link: mine(n)?.details || academyLink(n.link_url), day: mine(n)?.start || '' }))
 }
 
 if (typeof document !== 'undefined') {
@@ -45,6 +76,7 @@ if (typeof document !== 'undefined') {
   const money = (n) => `৳${new Intl.NumberFormat(bn ? 'bn-BD' : 'en-IN').format(n)}`
   const kind = (p) => (p.seminar ? (p.paid ? T('সেমিনার', 'Seminar') : T('ফ্রি সেমিনার', 'Free seminar')) : (p.paid ? T('পেইড কোর্স', 'Paid course') : T('ফ্রি কোর্স', 'Free course')))
 
+  const ended = (p) => (p.state === 'over' ? T('সেমিনারটি শেষ হয়েছে', 'This seminar has ended') : T('রেজিস্ট্রেশন শেষ', 'Registration has closed'))
   const card = (p) => {
     const li = el('li', 'course')
     if (p.image) { const i = el('img'); i.src = p.image; i.alt = ''; i.loading = 'lazy'; i.onerror = () => i.remove(); li.append(i) }
@@ -59,7 +91,13 @@ if (typeof document !== 'undefined') {
     fact(T('ফি', 'Fee'), p.paid ? money(p.fee) + (p.offer ? ` (${p.offer})` : '') : T('ফ্রি', 'Free'))
     if (p.state === 'open' && p.closes) fact(T('নিবন্ধনের শেষ দিন', 'Register by'), day(p.closes))
     box.append(facts)
-    if (p.state === 'open') { const acts = el('div', 'acts'); acts.append(link('btn', T('একাডেমিতে নিবন্ধন করুন', 'Register at the academy'), p.register)); if (p.details !== p.register) acts.append(link('btn alt', T('বিস্তারিত', 'Details'), p.details)); box.append(acts) }
+    if (p.own) {
+      if (p.state !== 'open') box.append(el('p', 'note', ended(p)))
+      else if (!p.register) box.append(el('p', 'note', T('রেজিস্ট্রেশন লিংক শিগগিরই আসছে', 'Registration link coming soon')))
+      const acts = el('div', 'acts')
+      if (p.state === 'open' && p.register) acts.append(link('btn', T('ফ্রি রেজিস্ট্রেশন করুন', 'Register now (FREE)'), p.register))
+      acts.append(link('btn alt', T('বিস্তারিত', 'Details'), p.details)); box.append(acts)
+    } else if (p.state === 'open') { const acts = el('div', 'acts'); acts.append(link('btn', T('একাডেমিতে নিবন্ধন করুন', 'Register at the academy'), p.register)); if (p.details !== p.register) acts.append(link('btn alt', T('বিস্তারিত', 'Details'), p.details)); box.append(acts) }
     else box.append(el('p', 'note', p.state === 'over' ? T('শেষ হয়েছে', 'This has ended') : T('নিবন্ধন শেষ', 'Registration has closed')))
     li.append(box)
     return li
@@ -71,17 +109,27 @@ if (typeof document !== 'undefined') {
   }
   const fill = (id, nodes, empty) => { const box = document.getElementById(id); if (box) { box.removeAttribute('aria-busy'); box.replaceChildren(...(nodes.length ? nodes : [el('li', 'note', empty)])) } }
   const load = async () => {
-    const list = document.getElementById('courses'), next = document.getElementById('next')
+    const list = document.getElementById('courses'), next = document.getElementById('next'), signup = document.querySelector('[data-seminar]')
+    // The seminar's own page: the button follows the dates and the form's address.
+    const drawSignup = (rows) => {
+      const p = ownCard(OWN.find((o) => o.slug === signup.dataset.seminar), rows, bn)
+      signup.replaceChildren(p.state === 'open' && p.register ? link('btn', T('ফ্রি রেজিস্ট্রেশন করুন', 'Register now (FREE)'), p.register)
+        : el('p', 'note', p.state === 'open' ? T('রেজিস্ট্রেশন লিংক শিগগিরই আসছে', 'Registration link coming soon') : ended(p)))
+    }
+    if (signup) { drawSignup([]); try { drawSignup(await get('programs?select=slug,external_form_url&is_active=eq.true')) } catch { /* the address in this file stays */ } return }
+    const showNext = (all) => { const open = all.find((p) => p.state === 'open'); if (next && open) { next.querySelector('ul').replaceChildren(card(open)); next.hidden = false } }
     try {
       const [rows, posts] = await Promise.all([get('programs?select=*&is_active=eq.true'), list ? get('announcements?select=*&is_active=eq.true&order=display_order.asc,created_at.desc') : []])
-      const programs = readPrograms(rows)
-      if (next) { const open = programs.find((p) => p.state === 'open'); if (open) { next.querySelector('ul').replaceChildren(card(open)); next.hidden = false } }
+      const own = OWN.map((o) => ownCard(o, rows, bn)), programs = [...own, ...readPrograms(rows)].sort(byDate)
+      showNext(programs)
       if (!list) return
       fill('courses', programs.map(card), T('এখন কোনো কোর্স বা সেমিনার খোলা নেই।', 'No course or seminar is open right now.'))
-      fill('news', readNews(posts, programs).map((n) => { const li = el('li'); const a = link('', '', n.link); a.append(el('span', 'h', n.title), el('span', 'st', [n.date, n.label].filter(Boolean).join(' · '))); li.append(a); return li }), T('এখন নতুন কোনো খবর নেই।', 'No news right now.'))
+      fill('news', readNews(posts, programs, own).map((n) => { const li = el('li'); const a = link('', '', n.link); a.append(el('span', 'h', n.title), el('span', 'st', [n.day ? day(n.day) : n.date, n.label].filter(Boolean).join(' · '))); li.append(a); return li }), T('এখন নতুন কোনো খবর নেই।', 'No news right now.'))
     } catch {
       const node = () => { const li = el('li', 'note', T('তালিকাটি এখন আনা যাচ্ছে না। ', 'The list cannot be loaded right now. ')); li.append(link('', T('একাডেমির সাইটে দেখুন', 'See it on the academy site'), ACADEMY)); return li }
-      if (list) { fill('courses', [node()]); fill('news', [node()]) }
+      const own = OWN.map((o) => ownCard(o, [], bn)).sort(byDate)
+      showNext(own)
+      if (list) { fill('courses', [...own.map(card), node()]); fill('news', [node()]) }
     }
   }
   load()

@@ -1,5 +1,6 @@
 import cfg from '../site.config.mjs'
 import { UPDATES, NEXT, ACTIVITIES } from './updates.mjs'
+import { SEMINAR } from './seminars.mjs'
 
 const APPS = [
   { id: 'poultry', name: 'PoultryMedix', pickBn: 'মুরগি', pickEn: 'Poultry', live: true,
@@ -284,10 +285,31 @@ ${film}
 <section class="wrap flush"><ul class="courses" id="courses" aria-live="polite" aria-busy="true">${wait}</ul>
   <noscript><p><a href="https://www.zunsynthesisacademy.me">${T('একাডেমির সাইটে তালিকাটি দেখুন', 'See the list on the academy site')}</a></p></noscript></section>
 <section class="wrap split"><h2>${T('নিবন্ধন যেভাবে হয়', 'How registration works')}</h2>
-  <ol class="steps"><li>${T('“একাডেমিতে নিবন্ধন করুন” চাপলে Zun Synthesis Academy-র সাইট খুলবে', '“Register at the academy” opens the Zun Synthesis Academy site')}</li>
-  <li>${T('সেখানে একাডেমির অ্যাকাউন্ট দিয়ে নিবন্ধন করুন। এটি PoultryMedix অ্যাপের অ্যাকাউন্ট থেকে আলাদা', 'Register there with an academy account. It is separate from your PoultryMedix app account')}</li>
+  <ol class="steps"><li>${T('নিবন্ধনের বোতাম চাপলে সেমিনারের Google Form অথবা Zun Synthesis Academy-র সাইট খুলবে', 'The register button opens the seminar’s Google Form or the Zun Synthesis Academy site')}</li>
+  <li>${T('একাডেমির সাইট খুললে সেখানে একাডেমির অ্যাকাউন্ট দিয়ে নিবন্ধন করুন। এটি PoultryMedix অ্যাপের অ্যাকাউন্ট থেকে আলাদা', 'On the academy site, register with an academy account. It is separate from your PoultryMedix app account')}</li>
   <li>${T('পেইড কোর্সের ফি, ক্লাসের লিংক ও সার্টিফিকেটও একাডেমির সাইটেই পাবেন', 'Course fees, class links and certificates are also handled on the academy site')}</li></ol></section>
 <section class="wrap split"><h2>${T('খবর', 'News')}</h2><ul class="news" id="news" aria-live="polite" aria-busy="true">${wait}</ul></section>` }
+
+  // ---- Our own seminar, kept as a record after the day ----------------------------------------------
+  const S = SEMINAR
+  const seminar = {
+    path: `/learn/${S.slug}/`, title: `${P(S.title)} | PraniMedix`, desc: P(S.sub), share: `${S.image}.jpg`,
+    data: { '@context': 'https://schema.org', '@type': 'EducationEvent', name: `${S.title[1]}: ${S.sub[1]}`, description: S.intro[1], startDate: '2027-01-08T19:00:00+06:00', endDate: '2027-01-08T20:30:00+06:00',
+      eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode', eventStatus: 'https://schema.org/EventScheduled', isAccessibleForFree: true, image: `${cfg.siteUrl}${S.image}.jpg`,
+      location: { '@type': 'VirtualLocation', url: `${cfg.siteUrl}/learn/${S.slug}/` }, organizer: [{ '@type': 'Organization', name: 'PraniMedix', url: cfg.siteUrl }, { '@type': 'Organization', name: 'Zun Synthesis Academy', url: 'https://www.zunsynthesisacademy.me' }] },
+    body: `
+<section class="wrap top"><p class="kind">${P(S.kind)}</p><h1>${P(S.title)}</h1>
+  <p class="lead">${P(S.sub)}</p></section>
+<section class="wrap flush"><div class="course"><img src="${S.image}.webp" width="1280" height="720" alt="${T('সেমিনারের পোস্টার', 'Seminar poster')}"><div>
+  <dl>${S.facts.map(([k, v]) => `<div><dt>${P(k)}</dt><dd>${P(v)}</dd></div>`).join('')}</dl>
+  <div class="acts" data-seminar="${S.slug}" aria-live="polite"></div></div></div>
+  <p class="lead">${P(S.intro)}</p></section>
+<section class="wrap split"><h2>${P(S.after[0])}</h2><p>${P(S.after[1])}</p></section>
+<section class="wrap"><h2>${P(S.topics[0])}</h2><ul class="topics">${S.topics[1].map(([h, t]) => `<li><h3>${P(h)}</h3><p>${P(t)}</p></li>`).join('')}</ul></section>
+<section class="wrap split"><h2>${P(S.who[0])}</h2><ul class="ticks">${S.who[1].map((x) => `<li>${P(x)}</li>`).join('')}</ul></section>
+<section class="wrap split"><div><h2>${P(S.team[0])}</h2><p class="under">${P(S.team[1])}</p></div><div><ul class="plain">${S.team[2].map((x) => `<li>${P(x)}</li>`).join('')}</ul><p class="under">${P(S.team[3])}</p></div></section>
+<section class="wrap split"><h2>${P(S.waiver[0])}</h2><p>${P(S.waiver[1])}</p></section>
+<section class="wrap split"><h2>${P(S.film[0])}</h2><div><p>${P(S.film[1])}</p><div class="acts"><a class="btn alt" href="${u('/poultry/#film')}">${P(S.film[2])}</a></div></div></section>` }
 
   // ---- Updates, activities ----------------------------------------------------------------------
   const updates = {
@@ -515,6 +537,6 @@ ${parts.map(([h, b]) => `<h2>${h}</h2>${Array.isArray(b) ? `<ul>${b.map((x) => `
   ])
   const missing = { path: '/404.html', title: T('পেজটি পাওয়া যায়নি | PraniMedix', 'Page not found | PraniMedix'), desc: '', hidden: true,
     body: `<section class="wrap top"><h1>${T('পেজটি পাওয়া যায়নি', 'Page not found')}</h1><p class="lead">${T('ঠিকানাটি হয়তো বদলেছে।', 'The address may have changed.')}</p><div class="acts"><a class="btn" href="${u('/')}">${T('হোমে যান', 'Go to the home page')}</a></div></section>` }
-  return [home, poultry, ...planned, learn, activities, updates, safety, faq, join, reviews, results, about, privacy, terms, del, missing]
+  return [home, poultry, ...planned, learn, seminar, activities, updates, safety, faq, join, reviews, results, about, privacy, terms, del, missing]
 }
 export { APPS, name }
