@@ -109,8 +109,8 @@ export function moneyPanel({ call, T, bangla, say, failed, show, setDirty, leave
     return li
   }
   function bookingRow(b) {
-    const li = el('li', 'rev'), head = el('p', 't', `${when(b.slot)} · ${doctor(b)}`); head.append(' ', el('span', b.status === 'confirmed' || b.status === 'completed' ? 'tag good' : b.status === 'held' ? 'tag wait' : 'tag', T(...BOOKED[b.status]))); li.append(head)
-    facts(li, [[T('নাম', 'Name'), b.caller], [T('পাখি', 'Birds'), [b.species, b.birds && Number(b.birds).toLocaleString(T('bn-BD', 'en-GB'))].filter(Boolean).join(' · ')], [T('জায়গা', 'Place'), place(b)], [T('সমস্যা', 'Problem'), b.concern], [T('পেমেন্ট', 'Payment'), b.payment ? T(...PAID[b.payment]) : T('এখনো দেননি', 'Not yet')], [T('বুকিং', 'Booking'), b.ref], ['Email', b.email]])
+    const li = el('li', 'rev'), head = el('p', 't', `${when(b.slot)} · ${doctor(b)}`); head.append(' ', el('span', b.status === 'confirmed' || b.status === 'completed' ? 'tag good' : b.status === 'held' ? 'tag wait' : 'tag', T(...BOOKED[b.status]))); if (b.followup_of) head.append(' ', el('span', 'tag', T('ফ্রি ফলো-আপ কল', 'Free follow-up call'))); li.append(head)
+    facts(li, [[T('নাম', 'Name'), b.caller], [T('পাখি', 'Birds'), [b.species, b.birds && Number(b.birds).toLocaleString(T('bn-BD', 'en-GB'))].filter(Boolean).join(' · ')], [T('জায়গা', 'Place'), place(b)], [T('সমস্যা', 'Problem'), b.concern], [T('পেমেন্ট', 'Payment'), b.followup_of ? T('লাগে না', 'Not needed') : b.payment ? T(...PAID[b.payment]) : T('এখনো দেননি', 'Not yet')], [T('বুকিং', 'Booking'), b.ref], ['Email', b.email]])
     if (['held', 'confirmed'].includes(b.status) && Date.parse(b.slot) > Date.now()) button(li.appendChild(el('div', 'acts')), 'btn alt danger', T('বুকিং বাতিল করুন', 'Cancel the booking'), () => reason(li, CANCEL, T('বুকিং বাতিল করুন', 'Cancel the booking'), (text) => act(li, 'cancel_booking_by_admin', { p_ref: b.ref, p_note: text }, 'booking', 'বুকিং বাতিল হয়েছে। টাকা নেওয়া থাকলে সেটি “টাকা ফেরত” তালিকায় গেছে।', 'The booking is cancelled. If it was paid, it is now on the “Money back” list.')))
     return li
   }

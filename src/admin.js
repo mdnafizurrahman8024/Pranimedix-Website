@@ -2,6 +2,8 @@
 import { DB, KEY, imageUrl, safeLink, readPost } from '/posts.js'
 import { appsPanel } from '/admin/admin-apps.js'
 import { moneyPanel } from '/admin/admin-payments.js'
+import { carePanel } from '/admin/admin-care.js'
+import { dataPanel } from '/admin/admin-data.js'
 
 try { const t = localStorage.getItem('pranimedix-theme'); if (t) document.documentElement.dataset.theme = t } catch { /* follow the device */ }
 if (top !== self) throw new Error('not inside another page')
@@ -83,7 +85,7 @@ async function call(path, { method = 'GET', body, headers } = {}) {
 }
 async function signOut() {
   if (session) await fetch(`${DB}/auth/v1/logout?scope=local`, { method: 'POST', headers: { apikey: KEY, authorization: `Bearer ${session.token}` } }).catch(() => {})
-  keep(null); posts = []; reviews = []; apps.clear(); money.clear(); dirty = false; show('login')
+  keep(null); posts = []; reviews = []; apps.clear(); money.clear(); care.clear(); data.clear(); dirty = false; show('login')
 }
 $('out').onclick = () => { if (leave()) signOut().then(() => say('সাইন আউট হয়েছে।', 'You are signed out.')) }
 const failed = (e, what, english) => {
@@ -96,9 +98,15 @@ async function load() {
   posts = await call('/rest/v1/site_posts?select=*&order=event_date.desc,created_at.desc&limit=500')
   await money.load('payment')
   if (tab !== 'payment') await panel(tab)?.load(tab)
+  if (tab !== 'followup') await countCare()
+  if (tab !== 'data') await countData()
   await loadReviews().catch((e) => { if (e.message === 'signed-out') throw e; reviews = []; console.warn('comments', e) })
   list()
 }
+
+/** The number beside “How are the birds”. The rest of the panel works without it. */
+const countCare = () => care.load('followup').catch((e) => { if (e.message === 'signed-out') throw e; console.warn('followups', e) })
+const countData = () => data.load().catch((e) => { if (e.message === 'signed-out') throw e; console.warn('data requests', e) })
 
 // ---- Visitors' comments: waiting ones first ----
 const WHY = { edited: ['আপনি সরানোর পর লেখক বদলেছেন', 'changed by its writer after you took it down'], words: ['গালি থাকতে পারে', 'may contain abuse'], contact: ['লিংক, ইমেইল বা ফোন নম্বর আছে', 'has a link, email or phone number'], advert: ['বিজ্ঞাপন মনে হচ্ছে', 'looks like an advert'], repeat: ['একই লেখা আগেও এসেছে', 'the same text came before'], nonsense: ['অর্থহীন লেখা', 'meaningless text'] }
@@ -156,7 +164,9 @@ function list() {
   $('waiting').textContent = waiting.toLocaleString(T('bn-BD', 'en-GB')); $('waiting').hidden = !waiting
   const unpaid = money.waiting(); $('unpaid').textContent = unpaid.toLocaleString(T('bn-BD', 'en-GB')); $('unpaid').hidden = !unpaid
   const owed = money.owed(); $('owed').textContent = owed.toLocaleString(T('bn-BD', 'en-GB')); $('owed').hidden = !owed
-  $('add').hidden = ['review', 'log', 'payment', 'booking', 'refund', 'money'].includes(tab); $('money').hidden = true; $('tip').hidden = true; $('rule').hidden = tab !== 'review'
+  const unwell = care.waiting(); $('unwell').textContent = unwell.toLocaleString(T('bn-BD', 'en-GB')); $('unwell').hidden = !unwell
+  const asked = data.waiting(); $('asked').textContent = asked.toLocaleString(T('bn-BD', 'en-GB')); $('asked').hidden = !asked
+  $('add').hidden = ['review', 'log', 'payment', 'booking', 'refund', 'money', 'rating', 'followup', 'data'].includes(tab); $('money').hidden = true; $('tip').hidden = true; $('rule').hidden = tab !== 'review'
   $('tab-title').textContent = document.querySelector(`[data-tab=${tab}]`).firstChild.textContent
   if (panel(tab)) {
     $('posts').replaceChildren(...panel(tab).rows(tab)); $('posts').hidden = tab === 'money'
@@ -271,11 +281,15 @@ const apps = appsPanel({ call, T, bangla: () => bn, say, failed, show, leave, se
 const busyTyping = () => !!$('posts').querySelector('.why') || [...$('posts').querySelectorAll('input')].some((x) => x.value)
 // ---- Payments, bookings, and the numbers people pay to ----
 const money = moneyPanel({ call, T, bangla: () => bn, say, failed, show, leave, setDirty: (on) => { dirty = on }, back: () => list() })
-const panel = (t) => [apps, money].find((x) => x.has(t))
+// ---- Ratings of consultations, and how the birds are some days later ----
+const care = carePanel({ call, T, bangla: () => bn, say, failed, back: () => list() })
+// ---- People who ask for research data ----
+const data = dataPanel({ call, T, bangla: () => bn, say, failed, back: () => list() })
+const panel = (t) => [apps, money, care, data].find((x) => x.has(t))
 // Coming back to the panel shows what has arrived in the meantime.
 document.addEventListener('visibilitychange', async () => {
   if (document.hidden || !session || view !== 'list' || dirty || document.querySelector('.why')) return
-  try { await money.load('payment'); if (view === 'list' && !dirty && tab !== 'money' && !busyTyping()) list() } catch (e) { if (e.message === 'signed-out') failed(e) }
+  try { await Promise.all([money.load('payment'), countCare(), countData()]); if (view === 'list' && !dirty && tab !== 'money' && !busyTyping()) list() } catch (e) { if (e.message === 'signed-out') failed(e) }
 })
 
 // ---- As an app on the phone ----
@@ -290,6 +304,7 @@ async function start() {
   // The link in the email opens the comments, also after signing in.
   if (location.hash === '#reviews') box.set('tab', 'review')
   if (location.hash === '#refunds') box.set('tab', 'refund')
+  if (location.hash === '#data') box.set('tab', 'data')
   if (location.hash.startsWith('#payment')) { box.set('tab', 'payment'); box.set('pay', /^#payment=([0-9a-f-]{36})$/.exec(location.hash)?.[1] || '') }
   money.open(box.get('pay') || '')
   if (box.get('tab')) tab = box.get('tab')

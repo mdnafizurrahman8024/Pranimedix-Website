@@ -206,6 +206,9 @@ ${film}
       <li>${T('হ্যান্ডবুকে সংশোধনের প্রস্তাব', 'Suggesting edits to the handbook')}</li></ul></div>
   </div>
 </section>
+<section class="wrap" id="results" hidden><h2>${T('ব্যবহারকারীরা কী পেলেন', 'What users got')}</h2>
+  <p class="lead">${T('গত ১২ মাসের মোট হিসাব, কারও নাম ছাড়া। উত্তরগুলো ব্যবহারকারীদের নিজের দেওয়া।', 'Totals of the last 12 months, without names. People answered these themselves.')}</p><dl class="got"></dl></section>
+<section class="wrap"><div class="soonbox"><h2>${T('ফলাফল ও তথ্য', 'Results and data')}</h2><p>${T('কোথায় কোন রোগ, কোন অ্যান্টিবায়োটিক কত, সেবার পরে পাখি কেমন।', 'Which disease where, which antibiotics, and how birds were after care.')}</p><a class="more" href="${u('/results/')}">${T('ফলাফল দেখুন', 'See the results')}${arrow}</a></div></section>
 <section class="wrap"><h2>${T('আরও যা আছে', 'Also in the app')}</h2><div class="who">
   ${feat(T('ভেট ও আশপাশের খবর', 'Vets and your area'), [T('ভেটের সঙ্গে সময় নিয়ে ভিডিও পরামর্শ', 'Booked video consultations with a vet'), T('কাছের প্রাণিসম্পদ অফিস ও হাসপাতাল', 'Nearby livestock offices and hospitals'), T('এলাকার রোগের প্রাদুর্ভাব ম্যাপ', 'Outbreak map for your area')])}
   ${feat(T('খামারের প্রতিদিন', 'Everyday farm work'), [T('টিকার সময়সূচি', 'Vaccine schedule'), T('শেডের তাপমাত্রা ও গরমের সতর্কতা', 'Shed temperature and heat alerts'), T('একাধিক শেডের হিসাব', 'Records for several sheds')])}
@@ -367,6 +370,51 @@ ${film}
   <div class="wrap"><button type="button" class="btn alt further" hidden>${T('আরও দেখুন', 'Show more')}</button></div></section>
 </div>` }
 
+  // ---- Results and data -------------------------------------------------------------------------
+  const shut = `<button type="button" class="shut" aria-label="${T('বন্ধ করুন', 'Close')}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`
+  const win = (id, title, inside, after = '') => `<dialog class="win" id="w-${id}" aria-labelledby="w-${id}-t"><div><header><h2 id="w-${id}-t">${title}</h2>${shut}</header>${inside}${after}</div></dialog>`
+  const card = (id, title, note) => `<li><button type="button" class="fig" data-card="${id}" aria-haspopup="dialog"><span class="h">${title}</span><strong>…</strong><small>${note}</small></button></li>`
+  const collecting = `<div class="in"><p>${T('তথ্য জমছে। যথেষ্ট মানুষের উত্তর এলে এখানে হিসাব দেখা যাবে।', 'We are still collecting. The totals appear here when enough people have answered.')}</p></div>`
+  const picks = (days) => `<form class="picks"><label>${T('তথ্যের উৎস', 'Source')}<select name="source"><option value="all">${T('সব উৎস', 'All sources')}</option><option value="vet">${T('ভেটের প্রেসক্রিপশন', 'Vet prescriptions')}</option><option value="contribute">${T('যাচাই করা অবদান', 'Verified contributions')}</option><option value="app">${T('অ্যাপ ব্যবহারকারী', 'App users')}</option></select></label><label>${T('সময়', 'Period')}<select name="days">${days.map(([v, b, e]) => `<option value="${v}">${T(b, e)}</option>`).join('')}</select></label></form>`
+  const pickOne = (list) => list.map(([v, b, e]) => `<option value="${v}">${T(b, e)}</option>`).join('')
+  const results = {
+    path: '/results/', title: T('ফলাফল ও তথ্য | PraniMedix', 'Results and data | PraniMedix'),
+    desc: T('আমাদের অ্যাপ থেকে পাওয়া মোট হিসাব: চিকিৎসার পরে পাখি কেমন, কোথায় কোন রোগ, কোন অ্যান্টিবায়োটিক কত। গবেষণার তথ্যের জন্য আবেদন।', 'Totals from our apps: how birds were after care, which disease where, which antibiotics are used. Apply for data for research.'),
+    body: `
+<section class="wrap top"><h1>${T('ফলাফল ও তথ্য', 'Results and data')}</h1>
+  <p class="lead">${T('আমাদের অ্যাপের মোট হিসাব, কারও নাম ছাড়া। অ্যাপে নতুন তথ্য এলে এখানেও নিজে থেকে বদলায়। একটি ঘরে চাপলে বিস্তারিত খুলবে।', 'Totals from our apps, without names. They change here by themselves when the app gets new data. Choose a card for the details.')}</p></section>
+<section class="wrap flush" id="figures"><h2><span lang="en">PoultryMedix</span>${T('-এর ফলাফল', ' results')}</h2>
+  <ul class="figs">
+    ${card('care', T('সেবার পরে পাখি কেমন', 'Birds after care'), T('খামারিদের উত্তর', 'What farmers said'))}
+    ${card('disease', T('কোথায় কোন রোগ', 'Which disease, where'), T('গত ৬ মাস', 'Last 6 months'))}
+    ${card('medicine', T('অ্যান্টিবায়োটিকের ব্যবহার', 'Use of antibiotics'), T('গত ১ বছর', 'Last year'))}
+  </ul>
+  <p class="note">${T('অন্য অ্যাপ চালু হলে সেগুলোর ফলাফলও এখানে আসবে।', 'The results of our other apps will join here when they open.')}</p>
+  <noscript><p>${T('হিসাব দেখতে JavaScript চালু থাকতে হবে।', 'The totals need JavaScript.')}</p></noscript></section>
+<section class="band" id="request"><div class="wrap split"><h2>${T('গবেষণার জন্য তথ্য দরকার?', 'Need data for research?')}</h2><div>
+  <ol class="steps"><li>${T('আবেদন করুন: কে, কী কাজে, কত দিনের তথ্য', 'Apply: who you are, what for, which period')}</li>
+  <li>${T('আমরা দেখি, দরকারে আপনার সঙ্গে কথা বলি', 'We read it and talk to you if needed')}</li>
+  <li>${T('অনুমতি হলে নাম-ঠিকানা ছাড়া ফাইল ইমেইলে পাঠাই', 'Once approved, we email a file without names or addresses')}</li></ol>
+  <div class="acts" id="ask"><button type="button" class="btn" data-open="request">${T('আবেদন করুন', 'Apply')}</button></div></div></div></section>
+${win('care', T('সেবার পরে পাখি কেমন', 'Birds after care'), collecting, `<p class="note">${T('গত ১২ মাসে ব্যবহারকারীরা নিজেরা যা জানিয়েছেন। এটি বৈজ্ঞানিক প্রমাণ নয়।', 'What users said themselves in the last 12 months. It is not scientific proof.')}</p>`)}
+${win('disease', T('কোথায় কোন রোগ', 'Which disease, where'), picks([[180, 'গত ৬ মাস', 'Last 6 months'], [90, 'গত ৩ মাস', 'Last 3 months'], [30, 'গত ১ মাস', 'Last month']]) + collecting, `<p class="note">${T('অ্যাপের যাচাই, ভেটের প্রেসক্রিপশন ও যাচাই করা অবদান থেকে। সন্দেহ করা রোগও আছে, সব ল্যাবে নিশ্চিত নয়। ৩ জনের কম হলে দেখানো হয় না।', 'From checks in the app, vet prescriptions and verified contributions. It includes suspected diseases; not all were confirmed in a laboratory. Groups below 3 people are left out.')}</p>`)}
+${win('medicine', T('অ্যান্টিবায়োটিকের ব্যবহার', 'Use of antibiotics'), picks([[365, 'গত ১ বছর', 'Last year'], [90, 'গত ৩ মাস', 'Last 3 months'], [30, 'গত ১ মাস', 'Last month']]) + collecting, `<p class="note">${T('শুধু যাঁরা গবেষণায় রাজি, তাঁদের হিসাব। পুরো দেশের চিত্র নয়, আর এটি কোনো ওষুধের পরামর্শও নয়।', 'Only from people who agreed to research. It is not a picture of the whole country, and it is not advice to use any medicine.')}</p>`)}
+${win('request', T('তথ্যের জন্য আবেদন', 'Apply for data'), `<form id="data-form" class="sheet plain-sheet" novalidate>
+  <div class="pair"><div><label for="d-name">${T('নাম', 'Name')}</label><input id="d-name" name="name" maxlength="120" autocomplete="name"></div>
+    <div><label for="d-role">${T('আপনি কে', 'You are')}</label><select id="d-role" name="role"><option value="">${T('বেছে নিন', 'Choose')}</option>${pickOne([['researcher', 'গবেষক বা শিক্ষক', 'Researcher or teacher'], ['student', 'শিক্ষার্থী', 'Student'], ['vet', 'ভেটেরিনারিয়ান', 'Veterinarian'], ['government', 'সরকারি দপ্তর', 'Government office'], ['company', 'কোম্পানি বা এনজিও', 'Company or NGO'], ['other', 'অন্য কেউ', 'Someone else']])}</select></div></div>
+  <div class="pair"><div><label for="d-email">${T('ইমেইল', 'Email')}</label><input id="d-email" name="email" type="email" maxlength="160" autocomplete="email"></div>
+    <div><label for="d-phone">${T('ফোন (না দিলেও চলবে)', 'Phone (optional)')}</label><input id="d-phone" name="phone" type="tel" maxlength="40" autocomplete="tel"></div></div>
+  <div><label for="d-organization">${T('প্রতিষ্ঠান', 'Organisation')}</label><input id="d-organization" name="organization" maxlength="160" autocomplete="organization"></div>
+  <div class="pair"><div><label for="d-purpose">${T('কী কাজে', 'What for')}</label><select id="d-purpose" name="purpose">${pickOne([['research', 'গবেষণা', 'Research'], ['surveillance', 'রোগ নজরদারি', 'Disease surveillance'], ['reporting', 'প্রতিবেদন', 'Reporting']])}</select></div>
+    <div><label for="d-days">${T('কত দিনের তথ্য', 'Period')}</label><select id="d-days" name="days">${pickOne([['90', 'গত ৩ মাস', 'Last 3 months'], ['30', 'গত ১ মাস', 'Last month'], ['180', 'গত ৬ মাস', 'Last 6 months'], ['365', 'গত ১ বছর', 'Last year']])}</select></div></div>
+  <div><label for="d-details">${T('গবেষণার বিষয়, আর কোন তথ্য দরকার', 'Your topic, and which data you need')}</label><textarea id="d-details" name="details" rows="3" maxlength="2000"></textarea></div>
+  <div><label for="d-ethics">${T('এথিক্স কমিটির নাম ও অনুমোদন নম্বর', 'Ethics committee and approval number')}</label><input id="d-ethics" name="ethics" maxlength="160" autocomplete="off" aria-describedby="d-ethics-tip"><p class="left" id="d-ethics-tip">${T('অনুমোদন না লাগলে কেন লাগবে না, লিখুন।', 'If none is needed, say why.')}</p></div>
+  <div class="sr" aria-hidden="true"><label for="d-website">Website</label><input id="d-website" name="website" tabindex="-1" autocomplete="off"></div>
+  <label class="tick"><input type="checkbox" name="agreed"><span>${T('তথ্যের উৎস হিসেবে PraniMedix-এর নাম দেব, কাউকে চেনার চেষ্টা করব না, আর অন্য কাউকে দেব না।', 'I will name PraniMedix as the source, will not try to identify anyone, and will not pass the data on.')}</span></label>
+  <div class="acts"><button type="submit" class="btn">${T('পাঠান', 'Send')}</button></div>
+  <p class="say" role="status" hidden></p>
+</form>`)}` }
+
   // ---- About ------------------------------------------------------------------------------------
   const F = cfg.founder
   const mate = (img, n, role) => `<li>${img ? `<img src="/img/team-${img}.webp" width="720" height="700" alt="${n}" loading="lazy">` : `<span class="ini" aria-hidden="true">${n.split(' ').map((w) => w[0]).slice(0, 2).join('')}</span>`}<div><h3 lang="en">${n}</h3><p>${role}</p></div></li>`
@@ -422,9 +470,9 @@ ${parts.map(([h, b]) => `<h2>${h}</h2>${Array.isArray(b) ? `<ul>${b.map((x) => `
       T('<b>Render:</b> আমাদের সার্ভার চালায়', '<b>Render:</b> runs our server'),
       T('<b>Google Gemini:</b> রোগ বা প্রেসক্রিপশন যাচাইয়ের সময় আপনার লেখা ও ছবি পড়ে। এতে Google-এর শর্ত প্রযোজ্য, তাই ছবিতে মানুষের মুখ বা ব্যক্তিগত তথ্য রাখবেন না', '<b>Google Gemini:</b> reads your text and images during a disease or prescription check. Google’s terms apply, so keep faces and personal details out of photos'),
       T('<b>OpenWeather, OpenStreetMap, Esri:</b> আবহাওয়া ও ম্যাপ দেখাতে অবস্থানের স্থানাঙ্ক পায়', '<b>OpenWeather, OpenStreetMap, Esri:</b> receive coordinates to show weather and maps'),
-      T('<b>Jitsi Meet:</b> ভিডিও পরামর্শ চালায়', '<b>Jitsi Meet:</b> carries video consultations')]],
+      T('<b>Cloudflare:</b> আমাদের নিজের অডিও ও ভিডিও কল। দুই ফোন সরাসরি যুক্ত হতে না পারলে কলটি এনক্রিপ্ট করা অবস্থায় Cloudflare হয়ে যায়', '<b>Cloudflare:</b> our own audio and video call. When two phones cannot connect directly, the call passes through Cloudflare, encrypted')]],
     [T('যা করি না', 'What we do not do'), T('আপনার ব্যক্তিগত তথ্য বিক্রি করি না এবং ওষুধ বা বিজ্ঞাপন কোম্পানিকে দিই না।', 'We do not sell your personal data or give it to pharmaceutical or advertising companies.')],
-    [T('এই ওয়েবসাইট', 'This website'), T('এখানে লগইন, বিজ্ঞাপন বা ট্র্যাকিং নেই। হালকা বা গাঢ় থিমের পছন্দটি শুধু আপনার ব্রাউজারে থাকে। লেখার ফন্ট Google Fonts থেকে আসে, তাই ফন্ট আনার সময় Google আপনার আইপি ঠিকানা দেখতে পায়। কোর্স ও খবরের তালিকা একইভাবে Zun Synthesis Academy ও PraniMedix-এর ডাটাবেজ (Supabase) থেকে আসে। প্রামাণ্যচিত্রটি Google Drive থেকে চলে, আর আপনি চালালে তবেই Google-এর সঙ্গে সংযোগ হয়। মতামতের অনুবাদ আপনার ব্রাউজার নিজেই করে। যেখানে তা সম্ভব নয়, সেখানে Google Translate-এর লিংক চাপলে শুধু মতামতের লেখাটুকু Google-এ যায়, নাম বা ছবি নয়।', 'There is no sign-in, advertising or tracking here. Your light or dark choice stays in your browser. Fonts load from Google Fonts, so Google sees your IP address when they load. The course and news list loads the same way from the Zun Synthesis Academy and PraniMedix databases (Supabase). The documentary plays from Google Drive, and only connects to Google when you press play. Your own browser translates the comments. Where it cannot, a link opens Google Translate, and only the words of the comment go to Google, not the name or picture.')],
+    [T('এই ওয়েবসাইট', 'This website'), T('এখানে লগইন, বিজ্ঞাপন বা ট্র্যাকিং নেই। হালকা বা গাঢ় থিমের পছন্দটি শুধু আপনার ব্রাউজারে থাকে। লেখার ফন্ট Google Fonts থেকে আসে, তাই ফন্ট আনার সময় Google আপনার আইপি ঠিকানা দেখতে পায়। কোর্স ও খবরের তালিকা একইভাবে Zun Synthesis Academy ও PraniMedix-এর ডাটাবেজ (Supabase) থেকে আসে। প্রামাণ্যচিত্রটি Google Drive থেকে চলে, আর আপনি চালালে তবেই Google-এর সঙ্গে সংযোগ হয়। মতামতের অনুবাদ আপনার ব্রাউজার নিজেই করে। যেখানে তা সম্ভব নয়, সেখানে Google Translate-এর লিংক চাপলে শুধু মতামতের লেখাটুকু Google-এ যায়, নাম বা ছবি নয়। গবেষণার তথ্য চেয়ে আবেদন করলে আপনার নাম, ইমেইল, ফোন ও লেখাটুকু শুধু আমাদের টিম দেখে, আবেদনের উত্তর দিতে।', 'There is no sign-in, advertising or tracking here. Your light or dark choice stays in your browser. Fonts load from Google Fonts, so Google sees your IP address when they load. The course and news list loads the same way from the Zun Synthesis Academy and PraniMedix databases (Supabase). The documentary plays from Google Drive, and only connects to Google when you press play. Your own browser translates the comments. Where it cannot, a link opens Google Translate, and only the words of the comment go to Google, not the name or picture. If you apply for research data, only our team sees your name, email, phone and what you wrote, to answer the request.')],
     [T('আপনার অধিকার', 'Your rights'), T(`নিজের তথ্য দেখতে, ঠিক করতে বা মুছতে চাইলে ${mail('Privacy')} ঠিকানায় লিখুন। <a href="${u('/delete-account/')}">অ্যাকাউন্ট মোছার নিয়ম</a> আলাদা পেজে আছে।`, `To see, correct or delete your data, write to ${mail('Privacy')}. <a href="${u('/delete-account/')}">How to delete your account</a> has its own page.`)],
     [T('নীতির পরিবর্তন', 'Changes'), T('নীতি বদলালে এই পেজের তারিখ বদলাবে, আর বড় পরিবর্তন অ্যাপেও জানানো হবে।', 'When this policy changes, the date on this page changes too. Important changes are also announced in the app.')],
   ])
@@ -453,6 +501,6 @@ ${parts.map(([h, b]) => `<h2>${h}</h2>${Array.isArray(b) ? `<ul>${b.map((x) => `
   ])
   const missing = { path: '/404.html', title: T('পেজটি পাওয়া যায়নি | PraniMedix', 'Page not found | PraniMedix'), desc: '', hidden: true,
     body: `<section class="wrap top"><h1>${T('পেজটি পাওয়া যায়নি', 'Page not found')}</h1><p class="lead">${T('ঠিকানাটি হয়তো বদলেছে।', 'The address may have changed.')}</p><div class="acts"><a class="btn" href="${u('/')}">${T('হোমে যান', 'Go to the home page')}</a></div></section>` }
-  return [home, poultry, ...planned, learn, activities, updates, safety, faq, join, reviews, about, privacy, terms, del, missing]
+  return [home, poultry, ...planned, learn, activities, updates, safety, faq, join, reviews, results, about, privacy, terms, del, missing]
 }
 export { APPS, name }
